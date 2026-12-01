@@ -31,7 +31,11 @@
     ".rk-done{margin-top:.7rem;border-top:1px solid rgba(255,255,255,.16);padding-top:.7rem;text-align:center;color:#57d977;font-weight:800;font-size:.9rem;line-height:1.6;}",
     ".rk-err{font-size:.75rem;color:#ff8a70;margin-top:.4rem;}",
     ".rk-note{font-size:.72rem;color:#b9c2bb;text-align:center;margin-top:.55rem;line-height:1.5;}",
-    ".rk-close{margin-top:.8rem;}"
+    ".rk-close{margin-top:.8rem;}",
+    ".rk-name-link{cursor:pointer;text-decoration:underline dotted rgba(255,176,46,.65);text-underline-offset:3px;}",
+    ".rk-back{margin-bottom:.6rem;}",
+    ".rk-phead{font-size:1.02rem;font-weight:900;margin:.1rem 0 .2rem;}",
+    ".rk-psub{font-size:.72rem;color:#b9c2bb;margin-bottom:.4rem;}"
   ].join("\n");
 
   function esc(s) {
@@ -52,7 +56,7 @@
     overlay.innerHTML =
       '<div class="rk-panel">' +
       "<h2>🌍 世界ランキング</h2>" +
-      '<p class="rk-sub">全ステージ総合・スコア順。帰還成功した記録だけが登録できます。</p>' +
+      '<p class="rk-sub">全ステージ総合・スコア順。帰還成功した記録だけが登録できます。名前をタップすると、その人の記録が見れます。</p>' +
       '<div class="rk-list" id="rkList"><p class="rk-empty">読み込み中…</p></div>' +
       '<button type="button" class="subbtn rk-close" id="rkClose">閉じる</button>' +
       "</div>";
@@ -72,15 +76,45 @@
           list.innerHTML = '<p class="rk-empty">まだ記録がありません。<br>最初の記録を登録しよう！</p>';
           return;
         }
-        var html = "";
-        data.entries.forEach(function (e, i) {
-          html += '<div class="rk-row' + (i < 3 ? " top" : "") + (e.id === lastSubmittedId ? " mine" : "") + '">' +
-            '<div class="rk-rank">' + (i + 1) + "位</div>" +
+        var entries = data.entries;
+        function rowHtml(e, rankLabel, cls) {
+          return '<div class="rk-row' + (cls || "") + '">' +
+            '<div class="rk-rank">' + rankLabel + '</div>' +
             '<div class="rk-main"><div class="rk-name">' + esc(e.nickname) + "</div>" +
             '<div class="rk-meta">' + esc(e.stage) + " ／ 被害 ¥" + Number(e.yen).toLocaleString("ja-JP") + " ／ " + fmtDate(e.created_at) + "</div></div>" +
             '<div class="rk-score">' + Number(e.score).toLocaleString("ja-JP") + "</div></div>";
+        }
+        function renderList() {
+          var html = "";
+          entries.forEach(function (e, i) {
+            html += '<div class="rk-row' + (i < 3 ? " top" : "") + (e.id === lastSubmittedId ? " mine" : "") + '">' +
+              '<div class="rk-rank">' + (i + 1) + "位</div>" +
+              '<div class="rk-main"><div class="rk-name rk-name-link" data-name="' + esc(e.nickname) + '">' + esc(e.nickname) + "</div>" +
+              '<div class="rk-meta">' + esc(e.stage) + " ／ 被害 ¥" + Number(e.yen).toLocaleString("ja-JP") + " ／ " + fmtDate(e.created_at) + "</div></div>" +
+              '<div class="rk-score">' + Number(e.score).toLocaleString("ja-JP") + "</div></div>";
+          });
+          list.innerHTML = html;
+        }
+        function renderPerson(name) {
+          var mine = entries.filter(function (e) { return e.nickname === name; });
+          var best = mine.length ? Number(mine[0].score) : 0;
+          var html = '<button type="button" class="subbtn rk-back" id="rkBack">← ランキングに戻る</button>' +
+            '<div class="rk-phead">' + esc(name) + ' さんの記録</div>' +
+            '<div class="rk-psub">全' + mine.length + '件 ／ 自己ベスト ' + best.toLocaleString("ja-JP") + '点</div>';
+          mine.forEach(function (e, i) { html += rowHtml(e, (i + 1) + "", i === 0 ? " top" : ""); });
+          list.innerHTML = html;
+          var back = document.getElementById("rkBack");
+          if (back) back.addEventListener("click", renderList);
+          list.scrollTop = 0;
+        }
+        list.addEventListener("click", function (ev) {
+          var t = ev.target;
+          while (t && t !== list) {
+            if (t.classList && t.classList.contains("rk-name-link")) { renderPerson(t.getAttribute("data-name")); return; }
+            t = t.parentNode;
+          }
         });
-        list.innerHTML = html;
+        renderList();
       })
       .catch(function () {
         list.innerHTML = '<p class="rk-empty">ランキングを読み込めませんでした。<br>通信環境を確認して、もう一度開いてね。</p>';

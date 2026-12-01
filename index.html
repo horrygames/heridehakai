@@ -91,6 +91,9 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 #ehBox.on{display:block;}
 #ehBox .lab{color:#fff;}
 #ehBar{height:100%;background:#ffc21f;width:100%;transition:width .2s;}
+#bossBox{position:absolute;top:23.2rem;left:.6rem;width:9.5rem;background:rgba(46,10,80,.78);border:1px solid rgba(190,120,255,.7);border-radius:.4rem;padding:.4rem .55rem;display:none;}
+#bossBox .lab{color:#fff;}
+#bossBar{height:100%;background:#b26bff;width:100%;transition:width .2s;}
 #ehIntroOverlay{position:absolute;inset:0;display:none;z-index:21;pointer-events:none;}
 #ehIntroOverlay.on{display:block;}
 #ehIntroBanner{position:absolute;top:12%;left:50%;transform:translateX(-50%);text-align:center;background:rgba(120,62,2,.9);border:2px solid #ffc21f;border-radius:.5rem;padding:.7rem 1.2rem .8rem;box-shadow:0 6px 30px rgba(0,0,0,.6);max-width:92vw;}
@@ -195,6 +198,7 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 </div>
 <div id="ehBox"><div class="lab">⚠ 敵ヘリ 交戦中</div><div class="barWrap"><div id="ehBar"></div></div><div style="font-size:.65rem;color:#fff">機関銃・ミサイルで撃墜可能 ＋2,500点</div></div>
 <div id="jetBox"><div class="lab">⚠ 敵戦闘機 交戦中</div><div class="barWrap"><div id="jetBar"></div></div><div style="font-size:.65rem;color:#fff">機関銃・ミサイルで撃墜可能 ＋5,000点</div></div>
+<div id="bossBox"><div class="lab">⚠ 極音速戦闘機 交戦中</div><div class="barWrap"><div id="bossBar"></div></div><div style="font-size:.65rem;color:#fff">撃墜で ＋20,000点</div></div>
 <div id="subStats">倒壊 <b id="downNum">0</b> / <span id="totalNum">0</span>棟<br>最大コンボ <b id="maxComboNum">0</b></div>
 <div id="combo"><div class="clab">COMBO</div><div class="cnum">×<span id="comboNum">2</span></div><div id="comboBarWrap"><div id="comboBar"></div></div></div>
 <div id="cross"></div>
