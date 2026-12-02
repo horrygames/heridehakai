@@ -17,7 +17,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0f0d;font-family:"H
 button{min-height:2.25rem;font-family:inherit;}
 #app{position:fixed;inset:0;}
 canvas{display:block;touch-action:none;}
-html,body,body *:not(canvas){ touch-action:manipulation; }
 .noselect{user-select:none;-webkit-user-select:none;touch-action:none;}
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;pointer-events:none;display:none;}
@@ -87,13 +86,14 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 #jetBox.on{display:block;}
 #jetBox .lab{color:#fff;}
 #jetBar{height:100%;background:#ff7a3c;width:100%;transition:width .2s;}
+#bossBox{position:absolute;top:23.2rem;left:.6rem;width:9.5rem;background:rgba(38,6,64,.78);border:1px solid rgba(196,77,255,.7);border-radius:.4rem;padding:.4rem .55rem;display:none;}
+#bossBox.on{display:block;}
+#bossBox .lab{color:#fff;}
+#bossBar{height:100%;background:#c44dff;width:100%;transition:width .2s;}
 #ehBox{position:absolute;top:14rem;left:.6rem;width:9.5rem;background:rgba(96,52,4,.78);border:1px solid rgba(255,196,60,.7);border-radius:.4rem;padding:.4rem .55rem;display:none;}
 #ehBox.on{display:block;}
 #ehBox .lab{color:#fff;}
 #ehBar{height:100%;background:#ffc21f;width:100%;transition:width .2s;}
-#bossBox{position:absolute;top:23.2rem;left:.6rem;width:9.5rem;background:rgba(46,10,80,.78);border:1px solid rgba(190,120,255,.7);border-radius:.4rem;padding:.4rem .55rem;display:none;}
-#bossBox .lab{color:#fff;}
-#bossBar{height:100%;background:#b26bff;width:100%;transition:width .2s;}
 #ehIntroOverlay{position:absolute;inset:0;display:none;z-index:21;pointer-events:none;}
 #ehIntroOverlay.on{display:block;}
 #ehIntroBanner{position:absolute;top:12%;left:50%;transform:translateX(-50%);text-align:center;background:rgba(120,62,2,.9);border:2px solid #ffc21f;border-radius:.5rem;padding:.7rem 1.2rem .8rem;box-shadow:0 6px 30px rgba(0,0,0,.6);max-width:92vw;}
@@ -107,6 +107,12 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 #scrambleBanner .sub{font-size:.78rem;color:#fff;margin-top:.25rem;font-weight:700;}
 #skipBtn{pointer-events:auto;position:absolute;bottom:16%;left:50%;transform:translateX(-50%);background:rgba(10,14,12,.8);color:#fff;border:1.5px solid rgba(255,255,255,.6);border-radius:2rem;padding:.55rem 1.3rem;font-weight:800;font-size:.85rem;cursor:pointer;}
 @media (prefers-reduced-motion: reduce){#scrambleBanner{animation:none;}}
+#bossLaunchOverlay{position:absolute;inset:0;display:none;z-index:20;pointer-events:none;}
+#bossLaunchOverlay.on{display:block;}
+#bossLaunchBanner{position:absolute;top:12%;left:50%;transform:translateX(-50%);text-align:center;background:rgba(52,4,84,.88);border:2px solid #c44dff;border-radius:.5rem;padding:.7rem 1.2rem .8rem;box-shadow:0 6px 30px rgba(0,0,0,.6);animation:warnPulse .4s ease-in-out infinite alternate;max-width:92vw;}
+#bossLaunchBanner .big{font-size:clamp(1.15rem,5vw,1.8rem);font-weight:900;letter-spacing:.08em;color:#fff;white-space:nowrap;}
+@media (prefers-reduced-motion: reduce){#bossLaunchBanner{animation:none;}}
+#bossSkipBtn{pointer-events:auto;position:absolute;bottom:16%;left:50%;transform:translateX(-50%);background:rgba(10,14,12,.8);color:#fff;border:1.5px solid rgba(255,255,255,.6);border-radius:2rem;padding:.55rem 1.3rem;font-weight:800;font-size:.85rem;cursor:pointer;}
 /* crosshair */
 #cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2rem;height:2rem;opacity:.85;}
 #cross::before,#cross::after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 4px rgba(0,0,0,.7);}
@@ -198,7 +204,7 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 </div>
 <div id="ehBox"><div class="lab">⚠ 敵ヘリ 交戦中</div><div class="barWrap"><div id="ehBar"></div></div><div style="font-size:.65rem;color:#fff">機関銃・ミサイルで撃墜可能 ＋2,500点</div></div>
 <div id="jetBox"><div class="lab">⚠ 敵戦闘機 交戦中</div><div class="barWrap"><div id="jetBar"></div></div><div style="font-size:.65rem;color:#fff">機関銃・ミサイルで撃墜可能 ＋5,000点</div></div>
-<div id="bossBox"><div class="lab">⚠ 極音速戦闘機 交戦中</div><div class="barWrap"><div id="bossBar"></div></div><div style="font-size:.65rem;color:#fff">撃墜で ＋20,000点</div></div>
+<div id="bossBox"><div class="lab">☠ ラスボス 極音速戦闘機</div><div class="barWrap"><div id="bossBar"></div></div></div>
 <div id="subStats">倒壊 <b id="downNum">0</b> / <span id="totalNum">0</span>棟<br>最大コンボ <b id="maxComboNum">0</b></div>
 <div id="combo"><div class="clab">COMBO</div><div class="cnum">×<span id="comboNum">2</span></div><div id="comboBarWrap"><div id="comboBar"></div></div></div>
 <div id="cross"></div>
@@ -235,6 +241,11 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 <!-- SCRAMBLE CUTSCENE OVERLAY -->
 <div id="scrambleOverlay"><div id="scrambleBanner"><div class="big">⚠ スクランブル発進！</div><div class="sub">敵戦闘機が緊急発進 — 迎撃に来るぞ！</div></div><button id="skipBtn">▶ スキップ</button></div>
 
+<!-- FINAL BOSS LAUNCH CUTSCENE OVERLAY -->
+<div id="bossLaunchOverlay"><div id="bossLaunchBanner"><div class="big">⚠ 極音速戦闘機がスクランブル発進！</div></div><button id="bossSkipBtn">▶ スキップ</button></div>
+
+<!-- FINAL BOSS WARNING (non-blocking) -->
+
 <!-- START -->
 <div class="screen" id="startScreen">
 <div class="card">
@@ -252,11 +263,11 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 </div>
 <div id="stageBest">ベスト記録（都市）： まだなし</div>
 <div class="rules">
-<div><b>💣 爆弾投下</b>真下に落とす広範囲攻撃。密集地で真価を発揮。爆発は白い閃光→乱流する火球→衝撃波と土煙の輪→遅れてくる二次爆発と続き、地面には焦げ跡が残る。建物は軋んで傾いてから加速して崩れ落ち、地面に叩きつけられる衝撃が伝わってくる</div>
+<div><b>💣 爆弾投下</b>真下に落とす広範囲攻撃。密集地で真価を発揮</div>
 <div><b>🧭 飛び方は標準方式</b>スティックで前後左右へ移動、▲▼ボタン（PCはSpace／Shift）で上昇・下降する標準方式。画面のドラッグで視点と照準が一緒に動く——ヘリの向きや進む方向は変わらないが、ミサイルと機関銃は照準の方向へ飛ぶ</div>
 <div><b>🧨 ミサイル</b>照準の方向へまっすぐ発射。視点を上に向ければ上へ、下に向ければ下へ撃てる。狙ったビルをピンポイントで</div>
 <div><b>🎯 誘導ミサイル（最大3発）</b>敵ヘリ・戦闘機をロックオンして追尾、高確率で命中して大ダメージ。ただし敵がフレアを焚くと逸れて外れることも。近距離で当てると爆発に巻き込まれて自分もダメージを受ける。使えるのは1回の出撃で最大3発まで — 撃ち切ったらその出撃ではもう撃てない（残数はボタンと左上の武器表示で確認）</div>
-<div><b>⚡ 機関銃（長押し連射）</b>機体下部の砲塔から、照準の方向へ曳光弾を連射。砲塔が照準に合わせて動き、弾が飛んでいくのがはっきり見える。車・敵ヘリ・戦闘機に効く。建物も削れるが爆発はしない</div>
+<div><b>⚡ 機関銃（長押し連射）</b>機体下部の砲塔から、照準の方向へ曳光弾を連射。車・敵ヘリ・戦闘機に効く。建物も削れるが爆発はしない</div>
 <div><b>🔥 誘爆コンボ</b>爆発が連鎖するたびコンボ倍率アップ</div>
 <div><b>⚠ 激突注意</b>ビルにぶつかるとヘリが損傷。壊れたら終了</div>
 <div><b>⛽ 帰還必須</b>時間内にヘリポートへ戻って着陸せよ。間に合わなければ燃料切れで墜落＝アウト（記録なし）</div>
@@ -264,10 +275,8 @@ html,body,body *:not(canvas){ touch-action:manipulation; }
 <div><b>🔵 整備場</b>青い光の柱と「＋」マークが目印。着陸して3秒間じっと待機すると機体耐久が全回復する。ただし整備中も敵の攻撃は止まらない——途中で被弾すると、その分は回復しきれないこともある。燃料も減り続けるので長居は禁物。1回使うと10秒間のクールダウンに入り、その間は座っても回復は始まらない（残り秒数は画面に表示される）</div>
 <div><b>🧭 帰還ナビ</b>黄色い光の柱と、画面中央の矢印＋距離表示がヘリポートを示す</div>
 <div><b>🚁 まず敵ヘリ</b>開始直後、敵攻撃ヘリが発進モーションのあと接近して機銃で撃ってくる。序盤の相手はこの1機だけ</div>
-<div><b>✈ 次に戦闘機</b>開始から約35秒後、戦闘機がスクランブル発進して攻撃に加わる。ここから一気に厳しくなる。機体は16m級の本格派：2色迷彩とパネルライン／リベットの質感、後退翼とLERX、全遊動の尾翼と傾いた双垂直尾翼、コックピット内の射出座席とHUD、インテークの暗い吸気口、翼下パイロンとミサイル、離陸後に格納されるランディングギア、そして左右2基のアフターバーナー（青いコアとショックダイヤモンド付き）</div>
+<div><b>✈ 次に戦闘機</b>開始から約35秒後、戦闘機がスクランブル発進して攻撃に加わる。ここから一気に厳しくなる</div>
 <div><b>💥 撃墜 or 帰還</b>敵ヘリはミサイルで撃墜可能（＋2,500点）、戦闘機も撃墜可能（＋5,000点）。HPがゼロになるとその場で墜落＝アウト（記録なし）。急旋回と高度変更で回避せよ</div>
-<div><b>🌆 夕景と灯り</b>出撃が進むにつれて日が傾き、空と霧が琥珀色に染まって街の灯りが際立ってくる。高層ビルの航空障害灯の点滅、夕方に灯る街灯の光だまり、走る車のヘッドライト、倒壊した建物の残り火と細い煙も出る</div>
-<div><b>🌃 生きた街並み</b>信号機は青→黄→赤と実際に切り替わり（点いていないランプは暗くなる）、レーダーのパラボラは回り続けて空を監視し、街路樹と桜は風に揺れる。走る車は路面でサスペンションが小さく上下し、ヘリの排気口はエンジンの熱でほのかに明滅する——どれも新しい描画を増やさず、動きだけで実在感を足した軽い演出</div>
 </div>
 <div class="keys">
 PC： <code>W A S D</code> 移動 ／ <code>Q E</code> 旋回 ／ <code>Space</code> 上昇 ／ <code>Shift</code> 下降 ／ <code>F</code> 爆弾 ／ <code>G</code> ミサイル／ <code>H</code> 機関銃（長押しで連射）／ <code>J</code> 誘導ミサイル<br>
@@ -351,17 +360,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script src="config.js"></script>
 <script src="ranking.js"></script>
-<script>
-/* double-tap zoom guard: rapid second tap and pinch-start never zoom the page.
-   Weapon buttons fire on pointerdown, so blocking the second touchend's
-   default (which is what triggers the zoom and the synthetic click) does
-   not slow down shooting. */
-(function(){
-var lastEnd=0;
-document.addEventListener('touchend',function(e){ var now=Date.now(); if(now-lastEnd<=350){ e.preventDefault(); } lastEnd=now; },{passive:false});
-document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
-document.addEventListener('dblclick',function(e){ e.preventDefault(); },{passive:false});
-})();
-</script>
 </body>
 </html>

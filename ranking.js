@@ -76,12 +76,14 @@
           list.innerHTML = '<p class="rk-empty">まだ記録がありません。<br>最初の記録を登録しよう！</p>';
           return;
         }
+        var subEl = overlay.querySelector('.rk-sub');
+        if (subEl) subEl.textContent = '全ステージ総合・スコア順。帰還成功した記録だけが登録できます。名前をタップすると、その人の記録が見れます。（全' + (typeof data.total === 'number' ? data.total : data.entries.length) + '件）';
         var entries = data.entries;
         function rowHtml(e, rankLabel, cls) {
           return '<div class="rk-row' + (cls || "") + '">' +
             '<div class="rk-rank">' + rankLabel + '</div>' +
             '<div class="rk-main"><div class="rk-name">' + esc(e.nickname) + "</div>" +
-            '<div class="rk-meta">' + esc(e.stage) + " ／ 被害 ¥" + Number(e.yen).toLocaleString("ja-JP") + " ／ " + fmtDate(e.created_at) + "</div></div>" +
+            '<div class="rk-meta">' + esc(e.stage) + (e.grade ? " ／ ランク" + esc(e.grade) : "") + (e.rate != null && e.rate !== "" ? " ／ 破壊率 " + Number(e.rate).toFixed(1) + "%" : "") + " ／ 被害 ¥" + Number(e.yen).toLocaleString("ja-JP") + " ／ " + fmtDate(e.created_at) + "</div></div>" +
             '<div class="rk-score">' + Number(e.score).toLocaleString("ja-JP") + "</div></div>";
         }
         function renderList() {
@@ -90,18 +92,20 @@
             html += '<div class="rk-row' + (i < 3 ? " top" : "") + (e.id === lastSubmittedId ? " mine" : "") + '">' +
               '<div class="rk-rank">' + (i + 1) + "位</div>" +
               '<div class="rk-main"><div class="rk-name rk-name-link" data-name="' + esc(e.nickname) + '">' + esc(e.nickname) + "</div>" +
-              '<div class="rk-meta">' + esc(e.stage) + " ／ 被害 ¥" + Number(e.yen).toLocaleString("ja-JP") + " ／ " + fmtDate(e.created_at) + "</div></div>" +
+              '<div class="rk-meta">' + esc(e.stage) + (e.grade ? " ／ ランク" + esc(e.grade) : "") + (e.rate != null && e.rate !== "" ? " ／ 破壊率 " + Number(e.rate).toFixed(1) + "%" : "") + " ／ 被害 ¥" + Number(e.yen).toLocaleString("ja-JP") + " ／ " + fmtDate(e.created_at) + "</div></div>" +
               '<div class="rk-score">' + Number(e.score).toLocaleString("ja-JP") + "</div></div>";
           });
           list.innerHTML = html;
         }
         function renderPerson(name) {
-          var mine = entries.filter(function (e) { return e.nickname === name; });
-          var best = mine.length ? Number(mine[0].score) : 0;
+          var mine = [];
+          entries.forEach(function (e, i) { if (e.nickname === name) mine.push({ e: e, rank: i + 1 }); });
+          var best = mine.length ? Number(mine[0].e.score) : 0;
+          var bestRank = mine.length ? mine[0].rank : 0;
           var html = '<button type="button" class="subbtn rk-back" id="rkBack">← ランキングに戻る</button>' +
-            '<div class="rk-phead">' + esc(name) + ' さんの記録</div>' +
-            '<div class="rk-psub">全' + mine.length + '件 ／ 自己ベスト ' + best.toLocaleString("ja-JP") + '点</div>';
-          mine.forEach(function (e, i) { html += rowHtml(e, (i + 1) + "", i === 0 ? " top" : ""); });
+            '<div class="rk-phead">👤 ' + esc(name) + ' の記録</div>' +
+            '<div class="rk-psub">全' + mine.length + '件 ／ 自己ベスト ' + best.toLocaleString("ja-JP") + '点 ／ 最高 ' + bestRank + '位</div>';
+          mine.forEach(function (m, i) { html += rowHtml(m.e, m.rank + "位", i === 0 ? " top" : ""); });
           list.innerHTML = html;
           var back = document.getElementById("rkBack");
           if (back) back.addEventListener("click", renderList);
@@ -194,7 +198,7 @@
       fetch(API + "/api/ranking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname: name, score: run.score, yen: run.yen, stage: run.stage })
+        body: JSON.stringify({ nickname: name, score: run.score, yen: run.yen, stage: run.stage, grade: run.grade || undefined, rate: (typeof run.rate === "number" ? run.rate : undefined) })
       })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (data) {
@@ -214,7 +218,9 @@
         landed: outcomeEl && outcomeEl.textContent.replace(/\s/g, "") === "帰還成功",
         score: parseNum(document.getElementById("rScore").textContent || "0"),
         yen: parseNum(document.getElementById("rYen").textContent || "0"),
-        stage: (document.getElementById("rStage").textContent || "").replace(/^\s+|\s+$/g, "")
+        stage: (document.getElementById("rStage").textContent || "").replace(/^\s+|\s+$/g, ""),
+        grade: (function () { var rb = document.getElementById("rankBig"); var t = rb ? rb.textContent.replace(/\s/g, "") : ""; return /^[SABCD]$/.test(t) ? t : ""; })(),
+        rate: (function () { var el = document.getElementById("rRate"); if (!el) return 0; var m = String(el.textContent).match(/[0-9]+(\.[0-9]+)?/); return m ? parseFloat(m[0]) : 0; })()
       };
       update();
     }

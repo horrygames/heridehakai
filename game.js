@@ -16,6 +16,7 @@ return '¥'+fmt(v);
 }
 function fmtYenFull(v){return '¥'+fmt(v);}
 
+
 /* ================= audio ================= */
 var AC=null;
 function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(AC&&AC.state==='suspended')AC.resume(); if(AC)loadExplosionSample(AC); return AC;}
@@ -739,6 +740,10 @@ var tank=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,2.3,8),jetMat); tank.
 var pylon=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.34,0.12),darkM); pylon.position.set(-0.95,-0.42,s*3.1); jet.add(pylon);
 var msl2=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,2.0,6),whiteM); msl2.rotation.z=Math.PI/2; msl2.position.set(-0.95,-0.68,s*3.1); jet.add(msl2);
 var mtip=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.38,6),whiteM); mtip.rotation.z=-Math.PI/2; mtip.position.set(0.22,-0.68,s*3.1); jet.add(mtip);
+// a second, heavier underwing station further out — six missiles total, a visibly bulkier loadout
+var pylon2=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.36,0.13),darkM); pylon2.position.set(-1.1,-0.42,s*4.3); jet.add(pylon2);
+var msl3=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,2.3,6),whiteM); msl3.rotation.z=Math.PI/2; msl3.position.set(-1.1,-0.7,s*4.3); jet.add(msl3);
+var mtip2=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.42,6),whiteM); mtip2.rotation.z=-Math.PI/2; mtip2.position.set(0.16,-0.7,s*4.3); jet.add(mtip2);
 });
 // all-moving stabilators: smaller swept planforms at the tail
 var stabGeo=planGeo([[0.9,0.45],[-0.3,2.5],[-1.2,2.5],[-1.5,0.45]],0.11);
@@ -793,216 +798,7 @@ jet.position.set(BASE.runStart,1.35,BASE.z);
 scene.add(jet);
 })();
 function flickBurners(a,b){ for(var i=0;i<jetBurners.length;i++){ jetBurners[i].scale.set(rand(a,b),rand(0.88,1.08),rand(0.88,1.08)); } }
-var jetState={active:false,down:false,hp:70,maxHp:70,yaw:0,pitch:0,speed:0,fireCd:2.2,mslCd:5,burst:0,burstT:0,smokeT:0};
-/* ================= LAST BOSS: hypersonic fighter (Blackbird-like) =================
-   Appears only when the player shoots down the regular fighter jet.
-   Far faster than the jet (wide hypersonic turns), much tougher, and it
-   attacks in longer gun bursts and twin-missile salvos. +20,000 pts. */
-var boss=null, bossMat=null, bossFlame=null;
-var bossState={active:false,down:false,hp:450,maxHp:450,yaw:0,pitch:0,speed:0,fireCd:3,mslCd:6,burst:0,burstT:0,smokeT:0,arriveT:0,phase:'none'};
-(function buildBoss(){
-// a regular fighter jet, scaled up and armed heavier: the last boss
-boss=new THREE.Group();
-bossMat=new THREE.MeshStandardMaterial({map:jetTex(),color:0x868e96,roughness:0.36,metalness:0.62});
-regEnv(bossMat,0.65);
-var darkM2=new THREE.MeshStandardMaterial({color:0x1c1f24,roughness:0.42,metalness:0.55});
-function bplan(pts,thick){ var sh=new THREE.Shape(); sh.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]); var g2=new THREE.ExtrudeGeometry(sh,{depth:thick,bevelEnabled:false}); g2.translate(0,0,-thick/2); return g2; }
-var fus=new THREE.Mesh(new THREE.CylinderGeometry(0.62,1.0,9.5,12),bossMat);
-fus.rotation.z=Math.PI/2; fus.scale.z=0.82; fus.castShadow=true; boss.add(fus);
-var spine=new THREE.Mesh(new THREE.BoxGeometry(7,0.45,0.95),bossMat); spine.position.set(-0.4,0.65,0); boss.add(spine);
-var nose=new THREE.Mesh(new THREE.ConeGeometry(0.62,3.8,12),bossMat);
-nose.rotation.z=-Math.PI/2; nose.scale.z=0.82; nose.position.x=6.6; boss.add(nose);
-var pitot=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.4,5),darkM2); pitot.rotation.z=Math.PI/2; pitot.position.x=9.1; boss.add(pitot);
-var canopy=new THREE.Mesh(new THREE.SphereGeometry(0.66,12,9),new THREE.MeshPhysicalMaterial({color:0x401d16,roughness:0.06,metalness:0.3,transparent:true,opacity:0.94}));
-canopy.scale.set(2.15,0.78,0.88); canopy.position.set(2.3,0.7,0); boss.add(canopy);
-var wingGeo=bplan([[1.8,0.55],[-0.6,5.6],[-2.1,5.6],[-3.4,0.55]],0.14);
-var finGeo=bplan([[0.1,0],[-1.4,2.1],[-2.3,2.1],[-2.6,0]],0.14);
-var whiteM=new THREE.MeshStandardMaterial({color:0xd8d8d8,roughness:0.3});
-[-1,1].forEach(function(s){
-var wing=new THREE.Mesh(wingGeo,bossMat); wing.rotation.x=s*Math.PI/2; wing.position.set(0,-0.15,0); wing.castShadow=true; boss.add(wing);
-var fin=new THREE.Mesh(finGeo,bossMat); fin.position.set(-3.6,0.3,s*1.0); fin.rotation.x=s*0.22; fin.castShadow=true; boss.add(fin);
-var stripe=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.32,0.16),new THREE.MeshStandardMaterial({color:0xc23a1e,roughness:0.45})); stripe.position.set(-5.3,1.9,s*1.3); stripe.rotation.x=s*0.22; boss.add(stripe);
-var intake=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.8,0.88),darkM2); intake.position.set(0.35,-0.42,s*1.05); boss.add(intake);
-var noz=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.46,0.85,10),new THREE.MeshStandardMaterial({color:0x2a2e33,roughness:0.25,metalness:0.85})); noz.rotation.z=Math.PI/2; noz.position.set(-5.05,0.05,s*0.45); boss.add(noz);
-var tank=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,2.5,8),bossMat); tank.rotation.z=Math.PI/2; tank.position.set(-0.9,-0.55,s*1.8); boss.add(tank);
-[2.2,3.3,4.4,5.5].forEach(function(mz){
-var pyl=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.36,0.13),darkM2); pyl.position.set(-0.95,-0.45,s*mz); boss.add(pyl);
-var msl=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,2.1,6),whiteM); msl.rotation.z=Math.PI/2; msl.position.set(-0.95,-0.72,s*mz); boss.add(msl);
-var mtip=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.4,6),whiteM); mtip.rotation.z=-Math.PI/2; mtip.position.set(0.22,-0.72,s*mz); boss.add(mtip);
-});
-var tipMsl=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,1.8,6),whiteM); tipMsl.rotation.z=Math.PI/2; tipMsl.position.set(-1.3,-0.3,s*5.65); boss.add(tipMsl);
-});
-// centreline gun pod + fuselage side missiles: unmistakably heavy armament
-var pod=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.36,2.6,8),darkM2); pod.rotation.z=Math.PI/2; pod.position.set(2.6,-0.85,0); boss.add(pod);
-[-1,1].forEach(function(s3){ var fm=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,2.6,7),whiteM); fm.rotation.z=Math.PI/2; fm.position.set(0.4,-0.35,s3*1.05); boss.add(fm); });
-bossFlame=new THREE.Group(); bossFlame.visible=false; boss.add(bossFlame);
-[-1,1].forEach(function(s){
-var outer=new THREE.Mesh(new THREE.ConeGeometry(0.52,2.4,10),new THREE.MeshBasicMaterial({color:0xff8c2e,transparent:true,opacity:0.7}));
-outer.rotation.z=Math.PI/2; outer.position.set(-6.6,0.05,s*0.45); bossFlame.add(outer);
-var core=new THREE.Mesh(new THREE.ConeGeometry(0.33,3.8,10),new THREE.MeshBasicMaterial({color:0x8fd4ff,transparent:true,opacity:0.95}));
-core.rotation.z=Math.PI/2; core.position.set(-7.3,0.05,s*0.45); bossFlame.add(core);
-});
-// ---- fine detail pass: canopy frame, antennas, nav lights, nozzle glow,
-// missile fins, panel stripes, intake warning bands ----
-(function(){
-var frameM=new THREE.MeshStandardMaterial({color:0x14161a,roughness:0.4,metalness:0.5});
-[-0.6,0.75].forEach(function(fx){ var fr=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.62,1.06),frameM); fr.position.set(2.3+fx,0.72,0); fr.rotation.z=-0.1; boss.add(fr); });
-var spineAnt=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.55,0.16),frameM); spineAnt.position.set(-1.2,1.05,0); boss.add(spineAnt);
-var blade=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.3,0.07),frameM); blade.position.set(-3.4,-0.75,0); boss.add(blade);
-var tailAnt=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.4,0.12),frameM); tailAnt.position.set(-4.6,0.75,0); boss.add(tailAnt);
-function navLight(x,y,z,col){ var nl=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),new THREE.MeshBasicMaterial({color:col})); nl.position.set(x,y,z); boss.add(nl); }
-navLight(-1.3,-0.28,-5.72,0xff2a2a); navLight(-1.3,-0.28,5.72,0x2aff5a); navLight(-5.6,0.1,0,0xffffff);
-[-1,1].forEach(function(s4){
-var glow=new THREE.Mesh(new THREE.CircleGeometry(0.3,10),new THREE.MeshBasicMaterial({color:0xffa03c})); glow.position.set(-5.52,0.05,s4*0.45); glow.rotation.y=-Math.PI/2; boss.add(glow);
-var warn=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.2,0.92),new THREE.MeshStandardMaterial({color:0xd8a018,roughness:0.5})); warn.position.set(1.85,-0.42,s4*1.05); boss.add(warn);
-});
-boss.traverse(function(ch){ if(ch.geometry&&ch.geometry.type==='CylinderGeometry'&&ch.material===whiteM){ } });
-[2.2,3.3,4.4,5.5].forEach(function(mz){ [-1,1].forEach(function(s5){
-var fin1=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.05,0.42),whiteM); fin1.position.set(-1.75,-0.72,s5*mz); boss.add(fin1);
-var fin2=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.42,0.05),whiteM); fin2.position.set(-1.75,-0.72,s5*mz); boss.add(fin2);
-}); });
-var lineM=new THREE.MeshStandardMaterial({color:0x3c4249,roughness:0.5,metalness:0.4});
-[-0.86,0.86].forEach(function(lz){ var ln=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.07,0.05),lineM); ln.position.set(0.2,0.28,lz*0.82); boss.add(ln); });
-})();
-boss.scale.setScalar(1.85);
-boss.rotation.order='YXZ';
-boss.visible=false;
-scene.add(boss);
-// HP gauge, built from JS so only game.js needs updating
-var jb=document.getElementById('jetBox');
-if(jb&&jb.parentNode){
-var bb=document.createElement('div');
-bb.id='bossBox';
-bb.style.cssText='position:absolute;top:24.6rem;left:.6rem;width:9.5rem;background:rgba(24,6,38,.82);border:1px solid rgba(190,120,255,.7);border-radius:.4rem;padding:.4rem .55rem;display:none;z-index:5;';
-bb.innerHTML='<div style="color:#fff;font-weight:700">🔥 ラスボス 極音速戦闘機</div><div class="barWrap"><div id="bossBar" style="height:100%;background:#b26bff;width:100%;transition:width .2s"></div></div><div style="font-size:.65rem;color:#fff">撃墜で ＋20,000点</div>';
-jb.parentNode.appendChild(bb);
-}
-})();
-function bossBoxEl(){ return document.getElementById('bossBox'); }
-function resetBoss(){
-bossState.active=false; bossState.down=false; bossState.hp=bossState.maxHp; bossState.arriveT=0; bossState.phase='none';
-bossState.yaw=0; bossState.pitch=0; bossState.speed=0; bossState.fireCd=3; bossState.mslCd=6; bossState.burst=0; bossState.burstT=0;
-if(boss){ boss.visible=false; }
-if(bossFlame)bossFlame.visible=false;
-if(bossMat)bossMat.color.setHex(0x868e96);
-var bb=bossBoxEl(); if(bb)bb.style.display='none';
-}
-function spawnBoss(){
-// launch sequence: the Blackbird thunders down the runway and lifts off
-bossState.active=true; bossState.down=false; bossState.hp=bossState.maxHp;
-bossState.phase='launch';
-boss.position.set(BASE.runStart,1.7,BASE.z);
-bossState.yaw=0; bossState.pitch=0; bossState.speed=0;
-boss.rotation.set(0,0,0);
-boss.visible=true;
-if(bossFlame)bossFlame.visible=true;
-bossState.fireCd=2.4; bossState.mslCd=5;
-var bb=bossBoxEl(); if(bb)bb.style.display='block';
-var bar=document.getElementById('bossBar'); if(bar)bar.style.width='100%';
-sSiren(); sJetRoar();
-showCenter('極音速戦闘機がスクランブル発進！');
-}
-function damageBoss(dmg){
-if(!bossState.active||bossState.down)return;
-bossState.hp-=dmg;
-if(bossMat){ bossMat.color.setHex(0xff7a5a); setTimeout(function(){ if(bossMat&&!bossState.down)bossMat.color.setHex(0x868e96);},90); }
-var bar=document.getElementById('bossBar'); if(bar)bar.style.width=clamp(bossState.hp/bossState.maxHp*100,0,100)+'%';
-if(bossState.hp<=0){
-bossState.down=true; bossState.active=false;
-spawnExplosion(boss.position.clone(),true);
-spawnExplosion(boss.position.clone().add(new THREE.Vector3(3,1,2)),true);
-spawnExplosion(boss.position.clone().add(new THREE.Vector3(-3,0,-2)),false);
-boss.visible=false;
-var bb=bossBoxEl(); if(bb)bb.style.display='none';
-G.score+=20000; G.yen+=60000000;
-showCenter('極音速戦闘機撃墜！ ＋20,000点');
-updateHUD();
-}
-}
-function bossFireGun(){
-var dir=heliState.pos.clone().sub(boss.position);
-var dist=dir.length(); dir.normalize();
-var lead=heliState.vel.clone().multiplyScalar(dist/105*0.55);
-var aim=heliState.pos.clone().add(lead).sub(boss.position).normalize();
-aim.x+=rand(-0.04,0.04); aim.y+=rand(-0.03,0.03); aim.z+=rand(-0.04,0.04); aim.normalize();
-var m=new THREE.Mesh(eShotGeo,eGunMat);
-m.position.copy(boss.position).add(aim.clone().multiplyScalar(6));
-scene.add(m);
-enemyShots.push({mesh:m,vel:aim.multiplyScalar(105),kind:'gun',dmg:7,life:2.2});
-sGun();
-}
-function bossFireMissile(){
-var grp=new THREE.Group();
-var b=new THREE.Mesh(mslGeo,eMslMat); b.rotation.z=Math.PI/2; grp.add(b);
-var tip=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.7,8),mslTipMat); tip.rotation.z=-Math.PI/2; tip.position.x=1.4; grp.add(tip);
-var fl=new THREE.Mesh(new THREE.SphereGeometry(0.34,8,6),new THREE.MeshBasicMaterial({color:0xff5a3c})); fl.position.x=-1.3; grp.add(fl);
-var fwd=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion);
-grp.position.copy(boss.position).add(fwd.clone().multiplyScalar(6)); grp.position.y-=0.8;
-grp.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),fwd.clone());
-scene.add(grp);
-enemyShots.push({mesh:grp,vel:fwd.multiplyScalar(52),kind:'missile',dmg:16,life:4.5});
-showCenter('⚠ 極音速戦闘機のミサイル接近！ 回避せよ');
-sLaunch();
-}
-function updateBoss(dt){
-if(bossState.arriveT>0){
-bossState.arriveT-=dt;
-if(bossState.arriveT<=0&&G.mode==='play'&&!bossState.down)spawnBoss();
-}
-if(!bossState.active||bossState.down)return;
-if(bossState.phase==='launch'){
-bossState.speed=Math.min(170,bossState.speed+70*dt);
-var lf=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion);
-boss.position.addScaledVector(lf,bossState.speed*dt);
-if(bossState.speed>70){ boss.position.y+=(bossState.speed-70)*0.38*dt; bossState.pitch=lerp(bossState.pitch,0.16,1-Math.pow(0.05,dt)); boss.rotation.z=bossState.pitch; }
-if(bossFlame)bossFlame.scale.set(rand(0.9,1.3),rand(0.9,1.1),rand(0.9,1.1));
-if(bossState.speed>=170||boss.position.y>48){ bossState.phase='combat'; bossState.yaw=boss.rotation.y; bossState.fireCd=2.0; bossState.mslCd=4.5; }
-return;
-}
-var toHeli=heliState.pos.clone().sub(boss.position);
-var dist=toHeli.length();
-if(dist<13&&bossState.passT<=0)bossState.passT=0.85; // close pass: punch through
-if(bossState.passT>0)bossState.passT-=dt;
-var target;
-if(bossState.passT>0){ var pf=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion); target=boss.position.clone().add(pf.multiplyScalar(130)); target.y=heliState.pos.y+1; }
-else { target=heliState.pos.clone(); target.y+=1; }
-var desired=target.sub(boss.position);
-var fwd=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion); fwd.y=0; fwd.normalize();
-var desN=desired.clone(); desN.y=0; desN.normalize();
-var crossY=fwd.x*desN.z-fwd.z*desN.x;
-var dot=clamp(fwd.dot(desN),-1,1);
-var turnRate=clamp(-crossY*1.9,-1.05,1.05); // charges in, whips around, charges again
-if(dot<-0.3)turnRate=(crossY>=0?-1.05:1.05);
-bossState.yaw+=turnRate*dt;
-bossState.speed=lerp(bossState.speed,170,1-Math.pow(0.05,dt));
-var targetPitch=clamp((heliState.pos.y+7-boss.position.y)*0.010,-0.24,0.24);
-bossState.pitch=lerp(bossState.pitch,targetPitch,1-Math.pow(0.01,dt));
-boss.rotation.y=bossState.yaw;
-boss.rotation.z=bossState.pitch;
-boss.rotation.x=clamp(-turnRate*0.7,-0.85,0.85);
-var nf=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion);
-boss.position.addScaledVector(nf,bossState.speed*dt);
-boss.position.y=clamp(boss.position.y,16,95);
-boss.position.x=clamp(boss.position.x,-WORLD-170,WORLD+170);
-boss.position.z=clamp(boss.position.z,-WORLD-170,WORLD+170);
-if(bossFlame){ bossFlame.visible=true; bossFlame.scale.set(rand(0.85,1.2),rand(0.9,1.1),rand(0.9,1.1)); }
-if(bossState.hp<bossState.maxHp*0.55){ bossState.smokeT-=dt; if(bossState.smokeT<=0){ bossState.smokeT=0.06; spawnPuff(boss.position.clone(),0x2e2c28,3.0,1.3,1.5,0.6);} }
-var freshFwd=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion); freshFwd.y=0; freshFwd.normalize();
-var toHN=toHeli.clone(); toHN.y=0; var distH=toHN.length(); toHN.normalize();
-var facing=freshFwd.dot(toHN);
-bossState.fireCd-=dt; bossState.mslCd-=dt;
-if(bossState.burst>0){
-bossState.burstT-=dt;
-if(bossState.burstT<=0){ bossFireGun(); bossState.burst--; bossState.burstT=0.07; }
-} else if(distH<115&&distH>5&&facing>0.6&&bossState.fireCd<=0){
-bossState.burst=10; bossState.burstT=0; bossState.fireCd=rand(1.1,1.8);
-}
-if(distH<125&&distH>16&&facing>0.5&&bossState.mslCd<=0){
-bossFireMissile(); bossFireMissile(); bossFireMissile(); // triple salvo
-bossState.mslCd=rand(4,5.5);
-}
-}
-
+var jetState={active:false,down:false,hp:100,maxHp:100,yaw:0,pitch:0,speed:0,fireCd:2.2,mslCd:5,burst:0,burstT:0,smokeT:0};
 var enemyShots=[]; // {mesh,vel,kind,dmg,life}
 var eShotGeo=new THREE.SphereGeometry(0.32,8,6);
 var eGunMat=new THREE.MeshBasicMaterial({color:0xffd23c});
@@ -1023,7 +819,7 @@ var lm2=new THREE.MeshBasicMaterial({color:0xff8a70});
 for(var i=0;i<8;i++){ var a=i/8*Math.PI*2; var s=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6),lm2); s.position.set(Math.cos(a)*8,0.45,Math.sin(a)*8); grp.add(s);}
 })();
 (function buildEnemyHeli(){
-// Enemy attack heli — same class/scale as the player's, dark rust-red livery so it reads as hostile
+// Enemy attack heli — same class/scale as the player's
 eheli=new THREE.Group();
 eHeliMat=new THREE.MeshStandardMaterial({color:0x5c3226,roughness:0.5,metalness:0.42});
 regEnv(eHeliMat,0.45);
@@ -1087,7 +883,7 @@ spawnExplosion(eheli.position.clone().add(new THREE.Vector3(-2,1,1)),false);
 eheli.visible=false;
 document.getElementById('ehBox').classList.remove('on');
 G.score+=2500; G.yen+=6000000;
-showCenter('敵ヘリ撃墜！ ＋2,500点');
+showCenter('敵ヘリ撃墜！ ＋'+fmt(2500)+'点');
 updateHUD();
 }
 }
@@ -1110,7 +906,7 @@ var toPlayer=heliState.pos.clone().sub(pos);
 var dist=toPlayer.length();
 // orbit point around the player at the player's own altitude — circles and strafes instead of ramming
 G.ehOrbit=(G.ehOrbit||0)+dt*0.42;
-var bothActive=jetState.active&&!jetState.down;
+var bothActive=(jetState.active&&!jetState.down)||(bossState.active&&!bossState.down);
 var orbitR=bothActive?46:36;
 var target=heliState.pos.clone().add(new THREE.Vector3(Math.cos(G.ehOrbit)*orbitR,2.5,Math.sin(G.ehOrbit)*orbitR));
 if(dist>85)target.copy(heliState.pos).add(new THREE.Vector3(0,2,0)); // close in first
@@ -1153,7 +949,7 @@ ehState.fireCd=rand(2.9,4.1)*(bothActive?1.7:1); // never both enemies pouring f
 if(ehState.hp<ehState.maxHp*0.55){ ehState.smokeT-=dt; if(ehState.smokeT<=0){ ehState.smokeT=0.08; spawnPuff(pos.clone(),0x2e2c28,2.4,1.1,1.3,0.6);} }
 }
 function resetJet(){
-jetState.maxHp=(currentStage==='military')?95:70; jetState.active=false; jetState.down=false; jetState.hp=jetState.maxHp;
+jetState.maxHp=(currentStage==='military')?140:100; jetState.active=false; jetState.down=false; jetState.hp=jetState.maxHp;
 jetState.yaw=0; jetState.pitch=0; jetState.speed=0; jetState.fireCd=2.2; jetState.mslCd=5; jetState.burst=0; jetState.burstT=0;
 jet.visible=true; jet.position.set(BASE.runStart,1.36,BASE.z); jet.rotation.set(0,0,0);
 if(jetFlame)jetFlame.visible=false;
@@ -1175,13 +971,14 @@ spawnExplosion(jet.position.clone().add(new THREE.Vector3(2,1,0)),false);
 jet.visible=false;
 document.getElementById('jetBox').classList.remove('on');
 G.score+=5000; G.yen+=12000000;
-showCenter('戦闘機撃墜！ ＋5,000点');
-if(G.mode==='play'&&!bossState.down&&!bossState.active&&bossState.arriveT<=0)bossState.arriveT=4.5;
+showCenter('戦闘機撃墜！ ＋'+fmt(5000)+'点');
+// downing the fighter calls in the final boss a few seconds later
+if(G.bossPhase==='none'){ G.bossPhase='incoming'; G.bossT=4.5; }
 updateHUD();
 }
 }
 function damageHeli(dmg,label){
-if(G.mode!=='play'||G.scramblePhase==='cutscene'||G.ehPhase==='intro')return;
+if(G.mode!=='play'||G.scramblePhase==='cutscene'||G.ehPhase==='intro'||G.bossPhase==='launch')return;
 G.heliHp-=dmg; shake=Math.min(shake+0.65,1.5);
 var hf=document.getElementById('hitFlash'); hf.classList.remove('on'); void hf.offsetWidth; hf.classList.add('on');
 sHit(); updateHpBar();
@@ -1204,15 +1001,19 @@ enemyShots.push({mesh:m,vel:aim.multiplyScalar(95),kind:'gun',dmg:5,life:2.2});
 sGun();
 }
 function jetFireMissile(){
+// twin launch: one missile off each wing station
+var fwd=new THREE.Vector3(1,0,0).applyQuaternion(jet.quaternion);
+var side=new THREE.Vector3(0,0,1).applyQuaternion(jet.quaternion);
+[-1,1].forEach(function(s){
 var grp=new THREE.Group();
 var b=new THREE.Mesh(mslGeo,eMslMat); b.rotation.z=Math.PI/2; grp.add(b);
 var tip=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.7,8),mslTipMat); tip.rotation.z=-Math.PI/2; tip.position.x=1.4; grp.add(tip);
 var fl=new THREE.Mesh(new THREE.SphereGeometry(0.34,8,6),new THREE.MeshBasicMaterial({color:0xff5a3c})); fl.position.x=-1.3; grp.add(fl);
-var fwd=new THREE.Vector3(1,0,0).applyQuaternion(jet.quaternion);
-grp.position.copy(jet.position).add(fwd.clone().multiplyScalar(4)); grp.position.y-=0.6;
+grp.position.copy(jet.position).addScaledVector(fwd,4).addScaledVector(side,s*1.6); grp.position.y-=0.6;
 grp.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),fwd.clone());
 scene.add(grp);
-enemyShots.push({mesh:grp,vel:fwd.multiplyScalar(46),kind:'missile',dmg:14,life:4.5});
+enemyShots.push({mesh:grp,vel:fwd.clone().multiplyScalar(46),kind:'missile',dmg:14,life:4.5});
+});
 showCenter('⚠ 敵ミサイル接近！ 回避せよ');
 sLaunch();
 }
@@ -1258,10 +1059,387 @@ if(jetState.burst>0){
 jetState.burstT-=dt;
 if(jetState.burstT<=0){ jetFireGun(); jetState.burst--; jetState.burstT=0.09;}
 } else if(distH<85&&distH>12&&facing>0.82&&jetState.fireCd<=0){
-jetState.burst=5; jetState.burstT=0; jetState.fireCd=rand(2.3,3.4)*((ehState.active&&!ehState.down)?1.6:1);
+jetState.burst=7; jetState.burstT=0; jetState.fireCd=rand(1.8,2.6)*((ehState.active&&!ehState.down)?1.6:1);
 }
 if(distH<95&&distH>25&&facing>0.6&&jetState.mslCd<=0){
-jetFireMissile(); jetState.mslCd=rand(6.5,9)*((ehState.active&&!ehState.down)?1.35:1);
+jetFireMissile(); jetState.mslCd=rand(5.0,7.0)*((ehState.active&&!ehState.down)?1.35:1);
+}
+}
+/* ================= final boss: hypersonic fighter =================
+   Appears only after the fighter jet is shot down: a heavy fighter of
+   the same family as the jet — the same two-tone grey camouflage, but a
+   bigger airframe and far more stores — at 2.7x the jet's speed. It
+   Now visibly a different beast from the jet it replaces: a larger
+   airframe in a much darker camouflage with bold orange recognition
+   bands, a chin gun pod, drop tanks and twin missiles on four pylons
+   under each wing. Top speed is about 170 (3.4x the fighter), and it
+   never orbits: it charges straight at the heli firing, blows past,
+   runs straight on briefly, then wrenches around in a hard turn and
+   charges straight back in. Downing it pays +20,000 points.
+   Its only introduction is the one line on the launch banner:
+   「極音速戦闘機がスクランブル発進！」 */
+var boss=null, bossFlame=null, bossMat=null, bossStrobe=null, bossGear=null;
+var bossBurners=[];
+var bossNavLights=[], bossTailLight=null, bossNozzleGlows=[], bossNavT=0;
+var bossState={active:false,down:false,hp:448,maxHp:448,yaw:0,pitch:0,speed:0,fireCd:3,mslCd:6,burst:0,burstT:0,smokeT:0,mode:'charge',modeT:0};
+(function buildBoss(){
+// Heavy fighter in the same family as the scrambled jet, but built to
+// read as a boss at a glance: a much darker camouflage tint, a bigger
+// airframe (scaled up again below), twin canted tails, bold orange
+// recognition bands, a chin gun pod, drop tanks, and twin missiles on
+// four pylons under each wing plus the wingtip rails.
+boss=new THREE.Group();
+var camoTex=jetTex();
+bossMat=new THREE.MeshStandardMaterial({map:camoTex,color:0x5d6a75,roughness:0.36,metalness:0.6});
+regEnv(bossMat,0.6);
+var camoDark=new THREE.MeshStandardMaterial({map:camoTex,color:0x49545e,roughness:0.44,metalness:0.54});
+regEnv(camoDark,0.45);
+var darkM=new THREE.MeshStandardMaterial({color:0x39424a,roughness:0.38,metalness:0.6});
+var whiteM=new THREE.MeshStandardMaterial({color:0xd8d8d8,roughness:0.3});
+var fus=new THREE.Mesh(new THREE.CylinderGeometry(0.62,1.08,10.6,12),bossMat);
+fus.rotation.z=Math.PI/2; fus.scale.z=0.82; fus.castShadow=true; boss.add(fus);
+var spine=new THREE.Mesh(new THREE.BoxGeometry(8,0.5,1.05),bossMat); spine.position.set(-0.5,0.72,0); boss.add(spine);
+var nose=new THREE.Mesh(new THREE.ConeGeometry(0.62,4.4,12),bossMat);
+nose.rotation.z=-Math.PI/2; nose.scale.z=0.82; nose.position.x=7.5; boss.add(nose);
+var pitot=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.5,5),darkM); pitot.rotation.z=Math.PI/2; pitot.position.x=10.4; boss.add(pitot);
+// bubble canopy in the jet's blue-tinted glass, with seat + HUD inside like the jet's
+var canopy=new THREE.Mesh(new THREE.SphereGeometry(0.76,12,9),new THREE.MeshPhysicalMaterial({color:0x86c8e2,roughness:0.05,metalness:0.2,transparent:true,opacity:0.88}));
+canopy.scale.set(2.2,0.8,0.9); canopy.position.set(2.6,0.8,0); boss.add(canopy);
+var frame=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.62,1.05),darkM); frame.position.set(1.35,0.84,0); boss.add(frame);
+// full canopy frame: a front windshield hoop, a rear hoop and a spine
+// strip running over the glass, so the bubble reads as framed panels
+var frameF=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.55,1.02),darkM); frameF.position.set(3.72,0.86,0); frameF.rotation.z=-0.22; boss.add(frameF);
+var frameR=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.6,1.04),darkM); frameR.position.set(1.62,0.85,0); boss.add(frameR);
+var frameSpine=new THREE.Mesh(new THREE.BoxGeometry(2.3,0.07,0.16),darkM); frameSpine.position.set(2.62,1.36,0); boss.add(frameSpine);
+[-1,1].forEach(function(s){ var frameSide=new THREE.Mesh(new THREE.BoxGeometry(2.35,0.07,0.1),darkM); frameSide.position.set(2.62,0.98,s*0.5); boss.add(frameSide); });
+// antenna fit: a swept mast on the spine, a blade under the tail and a
+// small blade ahead of the canopy — the regular jet carries none of these
+var mast=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.42,0.07),darkM); mast.position.set(-3.4,1.18,0); mast.rotation.z=0.35; boss.add(mast);
+var bladeTop=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.3,0.05),darkM); bladeTop.position.set(0.6,1.12,0); bladeTop.rotation.z=0.25; boss.add(bladeTop);
+var bladeBelly=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.34,0.05),darkM); bladeBelly.position.set(-3.2,-0.95,0); bladeBelly.rotation.z=-0.3; boss.add(bladeBelly);
+var bladeNose=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.24,0.04),darkM); bladeNose.position.set(4.6,-0.62,0); bladeNose.rotation.z=-0.25; boss.add(bladeNose);
+// fuselage panel lines: thin dark seams ringed and run along the body
+var seamM=new THREE.MeshBasicMaterial({color:0x14181b});
+[-3.6,-1.2,1.2,3.9].forEach(function(px){ var seam=new THREE.Mesh(new THREE.TorusGeometry(0.94,0.016,4,20),seamM); seam.rotation.y=Math.PI/2; seam.scale.set(1,1,0.82); seam.position.set(px,0.02,0); boss.add(seam); });
+[-1,1].forEach(function(s){ var run=new THREE.Mesh(new THREE.BoxGeometry(7.6,0.035,0.035),seamM); run.position.set(-0.6,0.28,s*0.86); boss.add(run); });
+// stencil markings: a white rescue arrow by the canopy and a small
+// orange block number on the nose, like airframe stencils
+var rescue=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.2),new THREE.MeshBasicMaterial({color:0xf2f2f2,transparent:true,opacity:0.85,side:THREE.DoubleSide})); rescue.position.set(1.05,0.3,0.87); rescue.rotation.y=0.32; boss.add(rescue);
+var noseNum=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.34,0.03),new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:0.4,metalness:0.2})); noseNum.position.set(5.6,0.18,0.6); noseNum.rotation.y=0.5; boss.add(noseNum);
+var seat=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.6,0.55),new THREE.MeshStandardMaterial({color:0x23282a,roughness:0.8})); seat.position.set(2.45,0.6,0); boss.add(seat);
+var hud=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.34),new THREE.MeshBasicMaterial({color:0x7dffce,transparent:true,opacity:0.45,side:THREE.DoubleSide,depthWrite:false})); hud.position.set(3.85,1.1,0); hud.rotation.z=-0.38; hud.rotation.y=Math.PI/2; boss.add(hud);
+var slimeM=new THREE.MeshBasicMaterial({color:0x9fd8ae});
+[-1,1].forEach(function(s){ var sl=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.18,0.03),slimeM); sl.position.set(0.4,0.14,s*1.62); boss.add(sl); });
+var gunPort=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.6,6),darkM); gunPort.rotation.z=Math.PI/2; gunPort.position.set(2.0,0.16,-0.85); boss.add(gunPort);
+// chin gun pod: a bulky twin-barrel cannon slung under the nose — the
+// jet has nothing like it, so the boss reads as heavily armed head-on
+var pod=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.62,0.84),darkM); pod.position.set(3.4,-0.98,0); pod.castShadow=true; boss.add(pod);
+[-0.21,0.21].forEach(function(dz){ var barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,1.8,6),darkM); barrel.rotation.z=Math.PI/2; barrel.position.set(5.3,-0.98,dz); boss.add(barrel); });
+// bold orange recognition bands: one across the spine, more on the wings below
+var bandM=new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:0.4,metalness:0.2});
+var spineBand=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.58,1.14),bandM); spineBand.position.set(-1.8,0.72,0); boss.add(spineBand);
+// swept main wing + LERX, same planform construction as the jet's, larger
+function bPlan(pts,thick){ var sh=new THREE.Shape(); sh.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]); var g2=new THREE.ExtrudeGeometry(sh,{depth:thick,bevelEnabled:false}); g2.translate(0,0,-thick/2); return g2; }
+var wingGeo=bPlan([[2.0,0.6],[-0.9,6.3],[-2.7,6.3],[-4.2,0.6]],0.15);
+var lerxGeo=bPlan([[3.2,0.55],[0.1,2.4],[-0.8,0.55]],0.1);
+[-1,1].forEach(function(s){
+var wing=new THREE.Mesh(wingGeo,camoDark); wing.rotation.x=s*Math.PI/2; wing.position.set(0,-0.18,0); wing.castShadow=true; boss.add(wing);
+var lerx=new THREE.Mesh(lerxGeo,camoDark); lerx.rotation.x=s*Math.PI/2; lerx.position.set(0,0.18,0); boss.add(lerx);
+// wingtip missile
+var tipMsl=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,1.9,6),whiteM); tipMsl.rotation.z=Math.PI/2; tipMsl.position.set(-1.8,-0.34,s*6.35); boss.add(tipMsl);
+var tip=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.45,6),whiteM); tip.rotation.z=-Math.PI/2; tip.position.set(-0.62,-0.34,s*6.35); boss.add(tip);
+// cruciform tail fins on the wingtip missile: one plate standing
+// vertical, one lying flat, both at the missile's tail
+var finMatT=new THREE.MeshStandardMaterial({color:0xb8b8b8,roughness:0.4});
+var tfV=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.34,0.03),finMatT); tfV.position.set(-2.62,-0.34,s*6.35); boss.add(tfV);
+var tfH=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.03,0.34),finMatT); tfH.position.set(-2.62,-0.34,s*6.35); boss.add(tfH);
+// navigation lights on the wingtips: port red, starboard green
+// (the boss flies nose +x with its right wing at -z)
+var navL=new THREE.Mesh(new THREE.SphereGeometry(0.11,6,5),new THREE.MeshBasicMaterial({color:s>0?0xff2222:0x22ff66,transparent:true})); navL.position.set(-2.75,-0.18,s*6.28); boss.add(navL); bossNavLights.push(navL);
+var navHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:s>0?0xff3333:0x33ff77,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false})); navHalo.scale.set(0.85,0.85,1); navHalo.position.set(-2.75,-0.18,s*6.32); boss.add(navHalo); bossNavLights.push(navHalo);
+// orange band across the outer wing — the marking that gives it away at distance
+var wband=new THREE.Mesh(new THREE.BoxGeometry(2.3,0.19,0.6),bandM); wband.position.set(-1.7,-0.15,s*4.55); boss.add(wband);
+// four underwing pylons per wing, each carrying TWIN red-tipped
+// missiles: 16 underwing missiles plus the wingtip pair, far beyond
+// anything the regular jet carries
+var redM=new THREE.MeshStandardMaterial({color:0xc22e1e,roughness:0.35});
+[[-1.05,1.9],[-1.25,2.85],[-1.45,3.8],[-1.62,4.7]].forEach(function(st){
+var pylon=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.4,0.5),darkM); pylon.position.set(st[0],-0.5,s*st[1]); boss.add(pylon);
+[-0.17,0.17].forEach(function(off){
+var msl=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,2.5,6),whiteM); msl.rotation.z=Math.PI/2; msl.position.set(st[0],-0.82,s*st[1]+off); boss.add(msl);
+var mtip=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.48,6),redM); mtip.rotation.z=-Math.PI/2; mtip.position.set(st[0]+1.48,-0.82,s*st[1]+off); boss.add(mtip);
+// cruciform stabiliser fins at each missile's tail
+var mfV=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.36,0.03),whiteM); mfV.position.set(st[0]-1.05,-0.82,s*st[1]+off); boss.add(mfV);
+var mfH=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.03,0.36),whiteM); mfH.position.set(st[0]-1.05,-0.82,s*st[1]+off); boss.add(mfH);
+});
+});
+});
+// oversized centreline drop tank plus one under each wing — the
+// loaded, long-legged look of a fighter carrying everything it owns
+var tank=new THREE.Mesh(new THREE.CylinderGeometry(0.44,0.44,3.4,8),bossMat); tank.rotation.z=Math.PI/2; tank.position.set(-0.6,-1.05,0); boss.add(tank);
+[-1,1].forEach(function(s){ var wt=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,2.4,8),camoDark); wt.rotation.z=Math.PI/2; wt.position.set(-1.3,-0.95,s*2.85); boss.add(wt); });
+// all-moving stabilators at the tail
+var stabGeo=bPlan([[1.0,0.5],[-0.4,3.0],[-1.4,3.0],[-1.8,0.5]],0.12);
+[-1,1].forEach(function(s){ var stab=new THREE.Mesh(stabGeo,camoDark); stab.rotation.x=s*Math.PI/2; stab.position.set(-4.6,-0.02,0); boss.add(stab); });
+// twin canted vertical tails with the red fin band, intakes, nozzles
+var finGeo=bPlan([[0.1,0],[-1.5,2.3],[-2.4,2.3],[-2.7,0]],0.14);
+[-1,1].forEach(function(s){
+var fin=new THREE.Mesh(finGeo,camoDark);
+fin.position.set(-4.0,0.35,s*1.1); fin.rotation.x=s*0.22; fin.castShadow=true; boss.add(fin);
+var stripe=new THREE.Mesh(new THREE.BoxGeometry(1.05,0.34,0.16),new THREE.MeshStandardMaterial({color:0xc23a1e,roughness:0.45})); stripe.position.set(-5.85,2.1,s*1.38); stripe.rotation.x=s*0.22; boss.add(stripe);
+var intake=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.9,1.0),darkM); intake.position.set(0.4,-0.5,s*1.2); intake.rotation.y=s*0.06; boss.add(intake);
+var intakeFace=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.7,0.8),new THREE.MeshBasicMaterial({color:0x060708})); intakeFace.position.set(2.02,-0.5,s*1.2); boss.add(intakeFace);
+// hazard warning stripes framing the intake mouth: alternating yellow
+// and black blocks along the top and bottom lips of the intake
+var hzY=new THREE.MeshBasicMaterial({color:0xf7c948}), hzB=new THREE.MeshBasicMaterial({color:0x151515});
+for(var hb=0;hb<4;hb++){ var hmat=(hb%2===0)?hzY:hzB;
+var hTop=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.09,0.22),hmat); hTop.position.set(2.04,-0.08,s*1.2-0.33+hb*0.22); boss.add(hTop);
+var hBot=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.09,0.22),hmat); hBot.position.set(2.04,-0.92,s*1.2-0.33+hb*0.22); boss.add(hBot); }
+var nozzle=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.52,0.9,10),new THREE.MeshStandardMaterial({color:0x2a2e33,roughness:0.25,metalness:0.85})); nozzle.rotation.z=Math.PI/2; nozzle.position.set(-5.75,0.05,s*0.5); boss.add(nozzle);
+var petal=new THREE.Mesh(new THREE.CylinderGeometry(0.54,0.42,0.6,10,1,true),new THREE.MeshStandardMaterial({color:0x4a4238,roughness:0.35,metalness:0.9,side:THREE.DoubleSide})); petal.rotation.z=Math.PI/2; petal.position.set(-6.3,0.05,s*0.5); boss.add(petal);
+// hot glow disc deep inside the nozzle, lit whenever the boss flies
+var nGlow=new THREE.Mesh(new THREE.CircleGeometry(0.33,10),new THREE.MeshBasicMaterial({color:0xff7a26})); nGlow.rotation.y=-Math.PI/2; nGlow.position.set(-6.12,0.05,s*0.5); boss.add(nGlow); bossNozzleGlows.push(nGlow);
+});
+bossStrobe=new THREE.Mesh(new THREE.SphereGeometry(0.12,6,5),new THREE.MeshBasicMaterial({color:0xffffff})); bossStrobe.position.set(-6.55,2.62,1.5); boss.add(bossStrobe);
+// white tail navigation light at the very rear of the fuselage
+bossTailLight=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true})); bossTailLight.position.set(-5.42,0.05,0); boss.add(bossTailLight); bossNavLights.push(bossTailLight);
+var tailHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:0xffffff,transparent:true,opacity:0.45,blending:THREE.AdditiveBlending,depthWrite:false})); tailHalo.scale.set(0.7,0.7,1); tailHalo.position.set(-5.5,0.05,0); boss.add(tailHalo); bossNavLights.push(tailHalo);
+// twin afterburners in the jet's style: orange outer flame, blue core,
+// white-hot root, shock diamonds and a glow sprite
+bossFlame=new THREE.Group(); bossFlame.visible=false; boss.add(bossFlame);
+[-1,1].forEach(function(s){
+var burner=new THREE.Group(); burner.position.set(-6.5,0.05,s*0.5); bossFlame.add(burner); bossBurners.push(burner);
+var outer=new THREE.Mesh(new THREE.ConeGeometry(0.56,2.6,10),new THREE.MeshBasicMaterial({color:0xff8c2e,transparent:true,opacity:0.7}));
+outer.rotation.z=Math.PI/2; outer.position.x=-1.3; burner.add(outer);
+var core=new THREE.Mesh(new THREE.ConeGeometry(0.36,4.0,10),new THREE.MeshBasicMaterial({color:0x8fd4ff,transparent:true,opacity:0.95}));
+core.rotation.z=Math.PI/2; core.position.x=-2.0; burner.add(core);
+var root=new THREE.Mesh(new THREE.ConeGeometry(0.34,1.0,10),new THREE.MeshBasicMaterial({color:0xfff3d0,transparent:true,opacity:0.98}));
+root.rotation.z=Math.PI/2; root.position.x=-0.5; burner.add(root);
+[-0.9,-1.6,-2.3].forEach(function(dx){ var md=new THREE.Mesh(new THREE.SphereGeometry(0.34,8,6),new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:0.9})); md.scale.set(0.55,0.17,0.17); md.position.x=dx; burner.add(md); });
+var gl=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:0xff9a3c,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false})); gl.scale.set(3.0,2.3,1); gl.position.x=-0.8; burner.add(gl);
+});
+// retractable tricycle gear like the jet's: down on the runway for the
+// launch roll, tucked away once airborne (hidden by the launch code)
+bossGear=new THREE.Group(); boss.add(bossGear);
+var gearM=new THREE.MeshStandardMaterial({color:0xb9bec2,roughness:0.35,metalness:0.7});
+var tireM=new THREE.MeshStandardMaterial({color:0x121212,roughness:0.95});
+var nStrut=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.5,6),gearM); nStrut.position.set(5.2,-0.6,0); bossGear.add(nStrut);
+var nWheel=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.18,10),tireM); nWheel.rotation.x=Math.PI/2; nWheel.position.set(5.2,-0.8,0); bossGear.add(nWheel);
+[-1,1].forEach(function(s){
+var mStrut=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.55,6),gearM); mStrut.position.set(-2.0,-0.42,s*0.95); mStrut.rotation.x=s*0.15; bossGear.add(mStrut);
+var mWheel=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.26,12),tireM); mWheel.rotation.x=Math.PI/2; mWheel.position.set(-2.0,-0.66,s*1.0); bossGear.add(mWheel);
+var door=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.05,0.55),darkM); door.position.set(-2.0,-0.34,s*0.95); bossGear.add(door);
+});
+boss.scale.setScalar(1.45);
+boss.rotation.order='YXZ';
+boss.visible=false;
+scene.add(boss);
+})();
+function flickBossBurners(a,b){ for(var i=0;i<bossBurners.length;i++){ bossBurners[i].scale.set(rand(a,b),rand(0.88,1.08),rand(0.88,1.08)); } }
+function resetBoss(){
+bossState.maxHp=448; bossState.active=false; bossState.down=false; bossState.hp=bossState.maxHp;
+bossState.yaw=0; bossState.pitch=0; bossState.speed=0; bossState.fireCd=3; bossState.mslCd=6; bossState.burst=0; bossState.burstT=0; bossState.smokeT=0; bossState.mode='charge'; bossState.modeT=0;
+if(boss)boss.visible=false;
+if(bossFlame)bossFlame.visible=false;
+if(bossMat)bossMat.color.setHex(0x5d6a75);
+if(bossGear)bossGear.visible=true;
+var bb=document.getElementById('bossBox'); if(bb)bb.classList.remove('on');
+var bl=document.getElementById('bossLaunchOverlay'); if(bl)bl.classList.remove('on');
+}
+/* ================= final boss launch cutscene =================
+   Same shape as the fighter scramble: the boss waits
+   on the same runway, lights its burners, accelerates down the strip
+   and climbs out while a chase camera watches; the mission timer is
+   paused and the player's heli hovers. Skippable via the overlay
+   button, exactly like the scramble and enemy-heli intros. */
+var bossLaunchOverlay=document.getElementById('bossLaunchOverlay');
+function startBossLaunch(){
+if(bossState.active||bossState.down||G.bossPhase==='launch')return;
+G.bossPhase='launch'; G.bossLaunchT=0;
+bossLaunchOverlay.classList.add('on');
+sSiren(); sJetRoar();
+// primed on the runway, not yet active: about 1.6x the HP the boss
+// had before (stage-dependent, like the fighter it replaces)
+bossState.maxHp=(currentStage==='military')?608:448; bossState.hp=bossState.maxHp;
+bossState.yaw=0; bossState.pitch=0; bossState.speed=0;
+bossState.fireCd=3.2; bossState.mslCd=6.5; bossState.burst=0; bossState.burstT=0; bossState.smokeT=0; bossState.mode='charge'; bossState.modeT=0;
+boss.position.set(BASE.runStart,1.35,BASE.z);
+boss.rotation.set(0,0,0);
+boss.visible=true;
+if(bossGear)bossGear.visible=true;
+if(bossFlame)bossFlame.visible=false;
+document.getElementById('bossBar').style.width='100%';
+}
+function endBossLaunch(){
+if(G.bossPhase!=='launch')return;
+G.bossPhase='active';
+bossLaunchOverlay.classList.remove('on');
+// airborne off the runway end, already swinging toward the player
+boss.position.set(BASE.runEnd+52,46,BASE.z-30);
+bossState.yaw=2.8; bossState.pitch=0; bossState.speed=170;
+boss.rotation.set(0,bossState.yaw,0);
+bossState.active=true;
+if(bossFlame)bossFlame.visible=true;
+document.getElementById('bossBox').classList.add('on');
+document.getElementById('bossBar').style.width='100%';
+if(bossGear)bossGear.visible=false;
+sSiren(); sJetRoar();
+}
+document.getElementById('bossSkipBtn').addEventListener('click',function(e){ e.stopPropagation(); endBossLaunch();});
+bossLaunchOverlay.addEventListener('pointerdown',function(){ /* taps on banner area do not skip accidentally; button does */ });
+function updateBossLaunch(dt){
+G.bossLaunchT+=dt;
+var t=G.bossLaunchT;
+if(bossGear)bossGear.visible=t<3.0;
+// heli hovers in place during the short cutscene; the mission timer is paused
+heliState.vel.multiplyScalar(Math.pow(0.02,dt));
+heli.position.copy(heliState.pos);
+heli.rotation.y=heliState.yaw+Math.PI/2;
+if(t<0.8){
+// on the runway, burners lighting
+boss.position.set(BASE.runStart,1.35,BASE.z);
+if(bossFlame){ bossFlame.visible=t>0.3; if(bossFlame.visible)flickBossBurners(0.7,1.3); }
+} else if(t<3.0){
+var k=(t-0.8)/2.2; var ease=k*k;
+boss.position.x=lerp(BASE.runStart,BASE.runEnd,ease);
+boss.position.y=1.35; boss.position.z=BASE.z;
+bossState.speed=lerp(0,120,ease);
+if(bossFlame){ bossFlame.visible=true; flickBossBurners(1.0,1.6); }
+} else {
+var k2=clamp((t-3.0)/(BOSS_LAUNCH_DUR-3.0),0,1);
+boss.position.x=BASE.runEnd+k2*55;
+boss.position.y=1.35+k2*k2*42;
+boss.position.z=BASE.z-k2*26;
+boss.rotation.z=k2*0.34;
+bossState.yaw=lerp(0,0.5,k2); boss.rotation.y=bossState.yaw;
+bossState.speed=lerp(130,170,k2);
+if(bossFlame){ bossFlame.visible=true; flickBossBurners(1.0,1.6); }
+}
+// runway chase camera, same framing as the scramble
+tmpV.set(boss.position.x-8,boss.position.y+6,boss.position.z+26);
+camPos.lerp(tmpV,1-Math.pow(0.0001,dt));
+camera.position.copy(camPos);
+camera.lookAt(boss.position.x+8,boss.position.y+1,boss.position.z);
+updateEffects(dt);
+if(t>=BOSS_LAUNCH_DUR)endBossLaunch();
+}
+function damageBoss(dmg){
+if(!bossState.active||bossState.down)return;
+bossState.hp-=dmg;
+if(bossMat){ bossMat.color.setHex(0xff9a6a); setTimeout(function(){ if(bossMat&&!bossState.down)bossMat.color.setHex(0x5d6a75); },90);}
+var bb=document.getElementById('bossBar'); if(bb)bb.style.width=clamp(bossState.hp/bossState.maxHp*100,0,100)+'%';
+if(bossState.hp<=0){
+bossState.down=true; bossState.active=false;
+spawnExplosion(boss.position.clone(),true);
+spawnExplosion(boss.position.clone().add(new THREE.Vector3(3,1,2)),false);
+spawnExplosion(boss.position.clone().add(new THREE.Vector3(-3,0,-2)),false);
+boss.visible=false;
+document.getElementById('bossBox').classList.remove('on');
+G.score+=20000; G.yen+=40000000;
+showCenter('極音速戦闘機 撃墜！ ＋'+fmt(20000)+'点');
+updateHUD();
+}
+}
+function bossFireGun(){
+var dir=heliState.pos.clone().sub(boss.position);
+var dist=dir.length(); dir.normalize();
+var lead=heliState.vel.clone().multiplyScalar(dist/110*0.55);
+var aim=heliState.pos.clone().add(lead).sub(boss.position).normalize();
+aim.x+=rand(-0.04,0.04); aim.y+=rand(-0.03,0.03); aim.z+=rand(-0.04,0.04); aim.normalize();
+var m=new THREE.Mesh(eShotGeo,eGunMat);
+m.position.copy(boss.position).add(aim.clone().multiplyScalar(6));
+scene.add(m);
+enemyShots.push({mesh:m,vel:aim.multiplyScalar(110),kind:'gun',dmg:6,life:2.2});
+sGun();
+}
+function bossFireMissile(){
+// triple launch: one off each wing station plus a centreline shot
+var fwd=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion);
+var side=new THREE.Vector3(0,0,1).applyQuaternion(boss.quaternion);
+[-1,0,1].forEach(function(s){
+var grp=new THREE.Group();
+var b=new THREE.Mesh(mslGeo,eMslMat); b.rotation.z=Math.PI/2; grp.add(b);
+var tip=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.7,8),mslTipMat); tip.rotation.z=-Math.PI/2; tip.position.x=1.4; grp.add(tip);
+var fl=new THREE.Mesh(new THREE.SphereGeometry(0.34,8,6),new THREE.MeshBasicMaterial({color:0xff5a3c})); fl.position.x=-1.3; grp.add(fl);
+grp.position.copy(boss.position).addScaledVector(fwd,6).addScaledVector(side,s*2.9); grp.position.y-=0.6;
+grp.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),fwd.clone());
+scene.add(grp);
+enemyShots.push({mesh:grp,vel:fwd.clone().multiplyScalar(46),kind:'missile',dmg:14,life:4.5});
+});
+showCenter('⚠ 敵ミサイル接近！ 回避せよ');
+sLaunch();
+}
+function updateBoss(dt){
+if(!bossState.active||bossState.down)return;
+var toHeli=heliState.pos.clone().sub(boss.position);
+var dist=toHeli.length();
+// CHARGE pattern, no orbiting: fly straight at the heli and attack,
+// blow past it, run straight on a moment, then wrench around in a
+// hard turn and charge straight back in. No orbit offset target, no
+// break-off distance — the only steering goals are "at the heli"
+// (charge / turn) and "dead ahead" (extend).
+var fwd0=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion); fwd0.y=0; fwd0.normalize();
+var toHN0=toHeli.clone(); toHN0.y=0; var distH0=toHN0.length(); if(distH0>0.001)toHN0.normalize();
+var facing0=fwd0.dot(toHN0);
+bossState.modeT+=dt;
+if(bossState.mode==='charge'){
+// the pass is over once the heli is behind the nose
+if(facing0<-0.15&&distH0<70){ bossState.mode='extend'; bossState.modeT=0; }
+} else if(bossState.mode==='extend'){
+if(bossState.modeT>0.85){ bossState.mode='turn'; bossState.modeT=0; }
+} else { // turn
+if((facing0>0.82&&bossState.modeT>0.35)||bossState.modeT>4){ bossState.mode='charge'; bossState.modeT=0; }
+}
+var target;
+if(bossState.mode==='extend'){
+// dead ahead at the heli's altitude: no steering toward the heli
+// at all while it runs out the pass
+target=boss.position.clone().addScaledVector(fwd0,120); target.y=heliState.pos.y+3;
+} else {
+target=heliState.pos.clone(); target.y+=2;
+}
+var desired=target.sub(boss.position);
+var fwd=fwd0;
+var desN=desired.clone(); desN.y=0; desN.normalize();
+var crossY=fwd.x*desN.z-fwd.z*desN.x;
+var dot=clamp(fwd.dot(desN),-1,1);
+// turn rate is highest in the reversal so the big radius of a 170
+// run can never strand it circling wide of the heli
+var maxTurn=bossState.mode==='turn'?2.3:(bossState.mode==='extend'?0.12:1.5);
+var turnRate=clamp(-crossY*2.6,-maxTurn,maxTurn);
+if(bossState.mode!=='extend'&&dot<-0.4)turnRate=(crossY>=0?-maxTurn:maxTurn);
+bossState.yaw+=turnRate*dt;
+// full 170 on the charge and through the pass — no throttling back
+// near the heli, so it overshoots and has to come back, never hovers
+var spdT=bossState.mode==='turn'?150:170;
+bossState.speed=lerp(bossState.speed,spdT,1-Math.pow(0.05,dt));
+var targetPitch=clamp((heliState.pos.y+3-boss.position.y)*0.01,-0.22,0.22);
+bossState.pitch=lerp(bossState.pitch,targetPitch,1-Math.pow(0.01,dt));
+boss.rotation.y=bossState.yaw;
+boss.rotation.z=bossState.pitch;
+boss.rotation.x=clamp(-turnRate*0.7,-0.75,0.75);
+var nf=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion);
+boss.position.addScaledVector(nf,bossState.speed*dt);
+boss.position.y=clamp(boss.position.y,16,95);
+boss.position.x=clamp(boss.position.x,-WORLD-90,WORLD+90);
+boss.position.z=clamp(boss.position.z,-WORLD-90,WORLD+90);
+if(bossFlame){ bossFlame.visible=true; flickBossBurners(0.85,1.2); }
+// weapons: 12-round gun bursts and triple missiles at short
+// intervals, fired from close in — only slightly eased off while the
+// enemy heli is also engaging, so getting home stays just possible
+var freshFwd=new THREE.Vector3(1,0,0).applyQuaternion(boss.quaternion); freshFwd.y=0; freshFwd.normalize();
+var toHN=toHeli.clone(); toHN.y=0; var distH=toHN.length(); toHN.normalize();
+var facing=freshFwd.dot(toHN);
+var ehUp=ehState.active&&!ehState.down;
+bossState.fireCd-=dt; bossState.mslCd-=dt;
+if(bossState.burst>0){
+bossState.burstT-=dt;
+if(bossState.burstT<=0){ bossFireGun(); bossState.burst--; bossState.burstT=0.07;}
+} else if(distH<130&&distH>3&&facing>0.55&&bossState.fireCd<=0){
+bossState.burst=16; bossState.burstT=0; bossState.fireCd=rand(1.1,1.6)*(ehUp?1.3:1);
+}
+if(distH<150&&distH>20&&facing>0.5&&bossState.mslCd<=0){
+bossFireMissile(); bossState.mslCd=rand(4.2,5.6)*(ehUp?1.25:1);
 }
 }
 function updateEnemyShots(dt){
@@ -2609,6 +2787,10 @@ signE.position.set(0,3.05,D/2+0.12); grp.add(signE);
 sBox(grp,9,0.28,2.0,concM,0,0.14,D/2+1.2,false); // entrance steps
 var o=registerCustom(grp,main,W,D,14.5,'school',85000000,5600,8750,null);
 o.mat=fm.face; o.baseTint=0xffffff;
+// the main school building gets the full staged-decay treatment in
+// damageObject: every unique face material darkens together as its
+// (now very large) HP drains
+o.bigSchool=true; o.dmgLevel=0; o.schoolMats=[fm.mats[4],fm.mats[5],fm.mats[0]];
 })();
 /* ---------- ANNEX （特別教室棟） + covered walkway ---------- */
 (function(){
@@ -2786,72 +2968,123 @@ xb=makeBuilding(69,-12,12,8,4.6,texWhite,0xe8e2d2,'school',9000000,950); setHp(x
 xb=makeBuilding(54,57,15,9,5.6,texB,0xe2d6ba,'school',11000000,1100); setHp(xb,48); // lunch kitchen （給食棟）
 xb=makeBuilding(-88,-56,10,8,4.2,texA,0xcfc8b4,'school',7000000,800); setHp(xb,38); // gym storehouse
 xb=makeBuilding(-88,8,9,12,4.8,texWhite,0xdcd4c0,'school',8000000,850); setHp(xb,40); // outdoor store / club rooms
-xb=makeBuilding(102,-48,16,10,8,texB,0xd8cdb2,'school',15000000,1400); setHp(xb,55); // science & music block
-xb=makeBuilding(-112,-28,14,10,7,texA,0xe2d6ba,'school',13000000,1250); setHp(xb,50); // library block
-xb=makeBuilding(-48,72,20,12,9,texWhite,0xdfd7c2,'school',19000000,1750); setHp(xb,65); // auditorium
-xb=makeBuilding(30,-78,12,8,5,texA,0xcfc8b4,'school',8000000,850); setHp(xb,40); // disaster storehouse
-(function(){ // greenhouse
-var grp=new THREE.Group(); grp.position.set(-35,0,62);
-var glassM=new THREE.MeshStandardMaterial({color:0x9fd4c8,roughness:0.15,metalness:0.2,transparent:true,opacity:0.6});
-var main=new THREE.Mesh(new THREE.BoxGeometry(10,3.2,6),glassM); main.position.y=1.6; main.castShadow=true; grp.add(main);
-var roofG=new THREE.Mesh(new THREE.BoxGeometry(10.4,0.18,6.4),new THREE.MeshStandardMaterial({color:0x6a7076,roughness:0.5,metalness:0.4})); roofG.position.y=3.3; grp.add(roofG);
-registerCustom(grp,main,10,6,3.5,'greenhouse',5000000,600,25,null);
+/* ---------- more campus buildings (destructible): science wing,
+   library, auditorium, disaster storehouse, greenhouse ---------- */
+xb=makeBuilding(30,-58,16,9,5.6,texB,0xdcd6c2,'school',14000000,1300); setHp(xb,55); // science / music wing （理科・音楽棟）
+xb=makeBuilding(-30,-58,16,9,5.6,texWhite,0xe4ddca,'school',13000000,1250); setHp(xb,55); // library block （図書館棟）
+xb=makeBuilding(86,-30,12,16,7,texB,0xd8cfb8,'school',18000000,1600); setHp(xb,65); // auditorium （講堂）
+xb=makeBuilding(-88,32,9,10,3.6,texA,0xcac2ae,'school',5000000,600); setHp(xb,30); // disaster-prevention storehouse （防災倉庫）
+xb=makeBuilding(86,44,11,8,3.4,texWhite,0xa8d8b8,'school',8000000,900); setHp(xb,35); // greenhouse （温室）
+/* ---------- second playground cluster （遊具）: sandbox, seesaw, climbing ladder ---------- */
+(function(){
+var grp=new THREE.Group(); grp.position.set(49,0,-8);
+var barM=new THREE.MeshStandardMaterial({color:0x3a7d5c,roughness:0.45,metalness:0.55});
+var barM2=new THREE.MeshStandardMaterial({color:0xc25e2e,roughness:0.45,metalness:0.5});
+// sandbox: low timber frame with a sand fill
+sBox(grp,4.6,0.5,0.35,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:0.9}),-2.5,0.25,-2.1,false);
+sBox(grp,4.6,0.5,0.35,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:0.9}),-2.5,0.25,2.1,false);
+sBox(grp,0.35,0.5,4.6,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:0.9}),-4.6,0.25,0,false);
+sBox(grp,0.35,0.5,4.6,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:0.9}),-0.4,0.25,0,false);
+sBox(grp,4.2,0.3,4.2,new THREE.MeshStandardMaterial({color:0xe0cfa0,roughness:1}),-2.5,0.15,0,false);
+// seesaw: pivot post + tilting plank with seats
+sBox(grp,0.5,0.8,0.5,barM,2.2,0.4,0,false);
+var plank=sBox(grp,4.4,0.12,0.5,barM2,2.2,0.95,0,true); plank.rotation.z=0.16;
+sBox(grp,0.7,0.09,0.55,new THREE.MeshStandardMaterial({color:0x37424a,roughness:0.6}),0.35,1.12,0,false);
+sBox(grp,0.7,0.09,0.55,new THREE.MeshStandardMaterial({color:0x37424a,roughness:0.6}),4.05,0.82,0,false);
+// climbing ladder （うんてい）: two posts rows + overhead rungs
+[-1.8,1.8].forEach(function(lx){ [-0.8,0.8].forEach(function(lz){ sBox(grp,0.09,2.3,0.09,barM,2.2+lx,1.15,-4.6+lz,false); }); });
+sBox(grp,3.8,0.09,0.09,barM,2.2,2.3,-5.4,false); sBox(grp,3.8,0.09,0.09,barM,2.2,2.3,-3.8,false);
+var topBar=null;
+for(var ri=0;ri<5;ri++){ var rb=sCyl(grp,0.045,0.045,1.7,whiteMetalM,0.65+ri*0.78,2.3,-4.6,6); rb.rotation.x=Math.PI/2; if(ri===2)topBar=rb; }
+var o=registerCustom(grp,topBar,11,12,2.6,'playground2',6000000,700,28,null);
 })();
-(function(){ // second playground set
-var grp=new THREE.Group(); grp.position.set(95,0,75);
-var frameM=new THREE.MeshStandardMaterial({color:0x7a4a8c,roughness:0.5,metalness:0.4});
-var top=new THREE.Mesh(new THREE.BoxGeometry(11,0.35,0.35),frameM); top.position.y=3.1; top.castShadow=true; grp.add(top);
-[-5,5].forEach(function(px){ var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,3.1,6),frameM); leg.position.set(px,1.55,0); grp.add(leg); });
-var slide=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.15,5),new THREE.MeshStandardMaterial({color:0xc23a1e,roughness:0.4})); slide.position.set(2,1.4,3.4); slide.rotation.x=0.5; grp.add(slide);
-registerCustom(grp,top,12,10,3.4,'playground',6000000,700,28,null);
+/* ---------- even more campus destructibles: art wing, home-economics
+   wing, gym storehouse, outdoor toilets, incinerator, Kinjiro statue,
+   wisteria trellis, and two more play clusters in the yard gaps ---------- */
+xb=makeBuilding(-85,-28,12,10,5.2,texWhite,0xe6dfc8,'school',12000000,1150); setHp(xb,50); // art wing （美術棟）, west strip
+xb=makeBuilding(86,-6,11,10,5.2,texB,0xe2d8c0,'school',12000000,1150); setHp(xb,50); // home-economics wing （家庭科棟）, east strip
+xb=makeBuilding(49,29,10,7,3.8,texA,0xcfc8b4,'school',6000000,650); setHp(xb,34); // gym storehouse （体育倉庫）, beside the gym
+xb=makeBuilding(52,-24,8,6,3.2,texWhite,0xdfe4e2,'school',4500000,550); setHp(xb,30); // outdoor toilet block （屋外トイレ棟）, south of the pool
+/* ---------- incinerator （焼却炉） behind the main building ---------- */
+(function(){
+var grp=new THREE.Group(); grp.position.set(-50,0,-54);
+var brickM=new THREE.MeshStandardMaterial({color:0x8a5a48,roughness:0.9});
+var base=sBox(grp,3.6,2.3,3.2,brickM,0,1.15,0,true);
+sBox(grp,4.1,0.35,3.7,new THREE.MeshStandardMaterial({color:0x6e4638,roughness:0.9}),0,2.45,0,false);
+sCyl(grp,0.55,0.72,4.4,new THREE.MeshStandardMaterial({color:0x5d564e,roughness:0.7,metalness:0.3}),0,4.6,-0.5,10);
+sBox(grp,1.1,1.3,0.12,new THREE.MeshStandardMaterial({color:0x24262a,roughness:0.6,metalness:0.4}),0,0.95,1.62,false); // fire door
+sBox(grp,1.6,0.5,1.2,new THREE.MeshStandardMaterial({color:0x3c3f45,roughness:0.8}),1.2,0.25,1.9,false); // ash box
+var o=registerCustom(grp,base,4.2,3.8,7,'incinerator',5000000,600,34,null);
 })();
-xb=makeBuilding(88,-85,13,9,6.5,texB,0xdcd2ba,'school',13000000,1250); setHp(xb,48); // art block
-xb=makeBuilding(-15,-85,13,9,6,texA,0xe6dcc4,'school',12000000,1200); setHp(xb,46); // home-economics block
-xb=makeBuilding(-125,-70,10,7,4.5,texWhite,0xcfc8b4,'school',7000000,800); setHp(xb,38); // gym storehouse 2
-xb=makeBuilding(-125,45,8,6,3.5,texWhite,0xdcd4c0,'school',5000000,600); setHp(xb,30); // outdoor toilet block
-[2,10,18].forEach(function(cz,ci){ // parked cars by the east gate
-var grp=new THREE.Group(); grp.position.set(120,0,cz);
-var cols=[0xb03a2e,0x2e5aa8,0xd8d8d8];
-var body=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.1,1.9),new THREE.MeshStandardMaterial({color:cols[ci%3],roughness:0.35,metalness:0.4})); body.position.y=0.85; body.castShadow=true; grp.add(body);
-var cab=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.8,1.7),new THREE.MeshStandardMaterial({color:0x22303a,roughness:0.15,metalness:0.3})); cab.position.set(-0.2,1.75,0); grp.add(cab);
-registerCustom(grp,body,4.4,1.9,2.2,'schoolcar',4200000,420,22,null);
+/* ---------- Ninomiya Kinjiro statue （二宮金次郎像） in front of the school ---------- */
+(function(){
+var grp=new THREE.Group(); grp.position.set(24,0,-20);
+var stone=new THREE.MeshStandardMaterial({color:0x9aa0a2,roughness:0.85});
+var bronze=new THREE.MeshStandardMaterial({color:0x54503e,roughness:0.5,metalness:0.65});
+var ped=sBox(grp,1.9,1.15,1.9,stone,0,0.58,0,true);
+sBox(grp,2.2,0.2,2.2,stone,0,1.25,0,false);
+// the boy: legs, a torso leaning into his book, head, the open book in
+// front of him, and the bundle of firewood sticks on his back
+sBox(grp,0.34,0.85,0.4,bronze,-0.22,1.78,0,false);
+sBox(grp,0.34,0.85,0.4,bronze,0.24,1.78,0.05,false);
+var torso=sBox(grp,0.78,0.95,0.45,bronze,0,2.62,0.06,false); torso.rotation.x=0.14;
+var head=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8),bronze); head.position.set(0,3.32,0.18); head.castShadow=true; grp.add(head);
+var bk1=sBox(grp,0.55,0.36,0.06,bronze,-0.14,2.62,0.42,false); bk1.rotation.x=-0.5; bk1.rotation.y=0.35;
+var bk2=sBox(grp,0.55,0.36,0.06,bronze,0.14,2.62,0.42,false); bk2.rotation.x=-0.5; bk2.rotation.y=-0.35;
+for(var fw=0;fw<3;fw++){ var log=sCyl(grp,0.09,0.09,1.15,bronze,-0.2+fw*0.2,2.85,-0.38,6); log.rotation.z=0.5; }
+var o=registerCustom(grp,ped,2.2,2.2,3.7,'statue',6000000,700,30,null);
+})();
+/* ---------- wisteria trellis （藤棚） by the bike shed ---------- */
+(function(){
+var grp=new THREE.Group(); grp.position.set(17,0,50);
+var postM=new THREE.MeshStandardMaterial({color:0x6e5136,roughness:0.9});
+[[-3.8,-2.1],[3.8,-2.1],[-3.8,2.1],[3.8,2.1]].forEach(function(pp){ sBox(grp,0.2,2.6,0.2,postM,pp[0],1.3,pp[1],false); });
+var beamT=null;
+[-2.1,0,2.1].forEach(function(bz){ var bm=sBox(grp,8.6,0.14,0.24,postM,0,2.62,bz,false); if(bz===0)beamT=bm; });
+for(var sx2=-3.6;sx2<=3.6;sx2+=1.2) sBox(grp,0.16,0.1,4.8,postM,sx2,2.74,0,false);
+// hanging wisteria clusters + a leafy top so it reads from the air
+var wisM=new THREE.MeshStandardMaterial({color:0x9a7fc9,roughness:1,flatShading:true});
+var leafM2=new THREE.MeshStandardMaterial({color:0x4d7a3a,roughness:1,flatShading:true});
+[[-2.8,-1.2],[0.4,1.4],[2.9,-0.6],[-1.2,0.4]].forEach(function(wp){ var wm=new THREE.Mesh(new THREE.SphereGeometry(rand(0.8,1.1),7,6),wisM); wm.position.set(wp[0],2.15,wp[1]); wm.scale.y=1.35; grp.add(wm); });
+[[-1.8,0],[1.8,0.8]].forEach(function(lp){ var lm3=new THREE.Mesh(new THREE.SphereGeometry(1.2,7,6),leafM2); lm3.position.set(lp[0],2.95,lp[1]); lm3.scale.y=0.5; grp.add(lm3); });
+// bench in the shade
+sBox(grp,3.4,0.12,0.7,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:0.9}),0,0.55,0,false);
+sBox(grp,0.16,0.55,0.6,postM,-1.4,0.27,0,false); sBox(grp,0.16,0.55,0.6,postM,1.4,0.27,0,false);
+var o=registerCustom(grp,beamT,8.6,4.8,2.9,'trellis',4000000,500,24,null);
+})();
+/* ---------- third play cluster: overhead ladder （雲梯） + horizontal bars （鉄棒）, yard west edge ---------- */
+(function(){
+var grp=new THREE.Group(); grp.position.set(-32,0,26);
+var barM=new THREE.MeshStandardMaterial({color:0x3a7d5c,roughness:0.45,metalness:0.55});
+var barM2=new THREE.MeshStandardMaterial({color:0xc25e2e,roughness:0.45,metalness:0.5});
+[-2.7,2.7].forEach(function(lx){ [-0.75,0.75].forEach(function(lz){ sBox(grp,0.1,2.35,0.1,barM,lx,1.17,-3+lz,false); }); });
+var railT=null;
+[-0.75,0.75].forEach(function(lz){ var rl=sBox(grp,5.6,0.09,0.09,barM,0,2.35,-3+lz,false); if(lz>0)railT=rl; });
+for(var ri2=0;ri2<7;ri2++){ var rg=sCyl(grp,0.04,0.04,1.55,whiteMetalM,-2.4+ri2*0.8,2.35,-3,6); rg.rotation.x=Math.PI/2; }
+[[1.15,-0.9],[1.5,1.3]].forEach(function(bb){
+sBox(grp,0.09,bb[0],0.09,barM2,2.2-1.05,bb[0]/2,2.6+bb[1],false);
+sBox(grp,0.09,bb[0],0.09,barM2,2.2+1.05,bb[0]/2,2.6+bb[1],false);
+var hb2=sCyl(grp,0.05,0.05,2.2,whiteMetalM,2.2,bb[0],2.6+bb[1],6); hb2.rotation.z=Math.PI/2;
 });
-(function(){ // Ninomiya Kinjiro statue in front of the main building
-var grp=new THREE.Group(); grp.position.set(12,0,-20);
-var ped=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,1.6),new THREE.MeshStandardMaterial({color:0x8d867a,roughness:0.9})); ped.position.y=0.55; grp.add(ped);
-var figM=new THREE.MeshStandardMaterial({color:0x5a4632,roughness:0.55,metalness:0.65});
-var fig=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.45,1.5,8),figM); fig.position.y=1.85; fig.castShadow=true; grp.add(fig);
-var head=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,7),figM); head.position.y=2.85; grp.add(head);
-var load=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.7,0.5),new THREE.MeshStandardMaterial({color:0x7a5c38,roughness:0.8})); load.position.set(0,2.2,-0.5); grp.add(load);
-registerCustom(grp,fig,1.6,1.6,3.2,'statue',3000000,500,20,null);
+var o=registerCustom(grp,railT,10,9,2.6,'playground3',5500000,650,26,null);
 })();
-(function(){ // monkey bars / horizontal ladder
-var grp=new THREE.Group(); grp.position.set(-15,0,35);
-var fm2=new THREE.MeshStandardMaterial({color:0x2e7ab0,roughness:0.45,metalness:0.5});
-var top=new THREE.Mesh(new THREE.BoxGeometry(6,0.18,1.4),fm2); top.position.y=2.3; top.castShadow=true; grp.add(top);
-[-2.8,2.8].forEach(function(px){ [-0.6,0.6].forEach(function(pz){ var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,2.3,6),fm2); leg.position.set(px,1.15,pz); grp.add(leg); }); });
-registerCustom(grp,top,6,1.6,2.5,'playground',5500000,650,26,null);
-})();
-(function(){ // jungle gym
-var grp=new THREE.Group(); grp.position.set(40,0,30);
-var fm3=new THREE.MeshStandardMaterial({color:0xc23a1e,roughness:0.45,metalness:0.5});
-var top=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.16,3.4),fm3); top.position.y=2.6; top.castShadow=true; grp.add(top);
-[-1.6,1.6].forEach(function(px){ [-1.6,1.6].forEach(function(pz){ var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,2.6,6),fm3); leg.position.set(px,1.3,pz); grp.add(leg); }); });
-var mid=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.12,3.4),fm3); mid.position.y=1.3; grp.add(mid);
-registerCustom(grp,top,3.6,3.6,2.8,'playground',5500000,650,26,null);
-})();
-(function(){ // incinerator
-var grp=new THREE.Group(); grp.position.set(-60,0,-75);
-var body=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,3.2,10),new THREE.MeshStandardMaterial({color:0x6e6a63,roughness:0.7,metalness:0.4})); body.position.y=1.6; body.castShadow=true; grp.add(body);
-var chim=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.5,2.2,8),new THREE.MeshStandardMaterial({color:0x4a453f,roughness:0.6,metalness:0.5})); chim.position.y=4.2; grp.add(chim);
-registerCustom(grp,body,3.4,3.4,5.4,'incinerator',4500000,550,30,null);
-})();
-(function(){ // wisteria trellis
-var grp=new THREE.Group(); grp.position.set(48,0,-72);
-var postM=new THREE.MeshStandardMaterial({color:0x6a5138,roughness:0.85});
-var top=new THREE.Mesh(new THREE.BoxGeometry(8,0.22,3.4),new THREE.MeshStandardMaterial({color:0x5d7a48,roughness:0.9})); top.position.y=2.7; top.castShadow=true; grp.add(top);
-[-3.6,3.6].forEach(function(px){ [-1.4,1.4].forEach(function(pz){ var post=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,2.7,6),postM); post.position.set(px,1.35,pz); grp.add(post); }); });
-registerCustom(grp,top,8,3.4,2.9,'trellis',4000000,500,20,null);
+/* ---------- fourth play cluster: sandbox + jungle gym, yard east side ---------- */
+(function(){
+var grp=new THREE.Group(); grp.position.set(24,0,24);
+var barM=new THREE.MeshStandardMaterial({color:0x2e6da8,roughness:0.45,metalness:0.55});
+var timberM=new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:0.9});
+sBox(grp,4.4,0.5,0.35,timberM,-2.6,0.25,-2,false);
+sBox(grp,4.4,0.5,0.35,timberM,-2.6,0.25,2,false);
+sBox(grp,0.35,0.5,4.4,timberM,-4.6,0.25,0,false);
+sBox(grp,0.35,0.5,4.4,timberM,-0.6,0.25,0,false);
+sBox(grp,4,0.3,4,new THREE.MeshStandardMaterial({color:0xe0cfa0,roughness:1}),-2.6,0.15,0,false);
+for(var jx2=0;jx2<2;jx2++)for(var jz2=0;jz2<2;jz2++)for(var jy2=0;jy2<3;jy2++){
+sBox(grp,0.1,0.1,2.4,barM,1.2+jx2*2.4,0.75+jy2*0.9,-1.2+jz2*2.4,false);
+}
+for(var vx2=0;vx2<2;vx2++)for(var vz2=0;vz2<2;vz2++)sBox(grp,0.11,2.6,0.11,barM,1.2+vx2*2.4,1.3,-1.2+vz2*2.4,false);
+var topJ=null;
+for(var hz2=0;hz2<2;hz2++)for(var hy2=0;hy2<3;hy2++){ var tb=sBox(grp,2.5,0.1,0.1,barM,2.4,0.75+hy2*0.9,-1.2+hz2*2.4,false); if(hy2===2&&hz2===0)topJ=tb; }
+var o=registerCustom(grp,topJ,10,8,2.9,'playground4',5500000,650,26,null);
 })();
 /* ---------- surrounding neighbourhood (background only, not counted) ---------- */
 (function(){
@@ -2864,6 +3097,10 @@ addBgBuilding(104,64,15,12,9,mats[1],false); // small clinic / shop SE
 /* ---------- cars: staff parking + front-road traffic ---------- */
 var pk=[[-76,56],[-68,56],[-60,56],[-52,56]];
 pk.forEach(function(pp){ var c=makeCar(pp[0],pp[1],'x',1); c.moving=false; c.group.rotation.y=Math.PI/2+rand(-0.05,0.05); c.group.userData.parkRot=c.group.rotation.y;});
+// second row of the staff car park, noses the other way, slotted into
+// the gaps of the first row so the two rows never overlap
+var pk2=[[-72,51],[-64,51],[-56,51]];
+pk2.forEach(function(pp){ var c=makeCar(pp[0],pp[1],'x',1); c.moving=false; c.group.rotation.y=-Math.PI/2+rand(-0.05,0.05); c.group.userData.parkRot=c.group.rotation.y;});
 var mv=makeCar(-110,79,'x',1); mv.speed=9;
 var mv2=makeCar(110,79,'x',-1); mv2.speed=10;
 enhanceSchoolRealism();
@@ -3615,14 +3852,16 @@ so2.mesh.material.opacity=0.52*Math.min(so2.t/1.1,1)*(sk2>0.8?1-(sk2-0.8)/0.2:1)
 // collapsing buildings
 for(var b=0;b<destructibles.length;b++){
 var o=destructibles[b];
-if(!o.destroyed&&o.collapsing===0&&o.maxHp>=400&&o.stage>=2){
-o.dmgFxT=(o.dmgFxT||0)-dt;
-if(o.dmgFxT<=0){
-o.dmgFxT=rand(0.18,0.45);
-var fp=o.group.position.clone(); fp.x+=rand(-0.4,0.4)*o.w; fp.z+=rand(-0.4,0.4)*o.d; fp.y=o.height*rand(0.25,0.8);
-spawnPuff(fp,0x8a8378,rand(1.6,2.6),0.7,1.6,0.5);
-if(o.stage>=3){ var tp2=o.group.position.clone(); tp2.y=o.height*rand(0.7,1.0); spawnPuff(tp2,0x3a3733,rand(2.2,3.4),1.1,2.2,0.55); }
-if(o.stage>=4&&Math.random()<0.5){ var ep=o.group.position.clone(); ep.y=o.height*rand(0.3,0.7); ep.x+=rand(-0.3,0.3)*o.w; ep.z+=rand(-0.3,0.3)*o.d; spawnPuff(ep,0xff7a30,rand(1.2,2.0),0.5,0.8,0.8); }
+// a badly hurt main school building keeps shedding dust off its face,
+// and once it is near the end it smokes steadily from the roof — one
+// small puff on a timer, only ever for this one building
+if(o.bigSchool&&!o.destroyed&&(o.dmgLevel||0)>=3){
+o.smokeT=(o.smokeT||0)-dt;
+if(o.smokeT<=0){
+o.smokeT=o.dmgLevel>=4?rand(0.45,0.8):rand(0.9,1.5);
+var sx2=o.group.position.x+rand(-o.w*0.42,o.w*0.42);
+if(o.dmgLevel>=4) spawnPuff(new THREE.Vector3(sx2,(o.height||13)*rand(0.75,1.0),o.group.position.z+rand(-3,3)),0x35322e,rand(3.5,5.5),rand(1.2,2.2),rand(1.8,2.6),0.5);
+else spawnPuff(new THREE.Vector3(sx2,rand(1,4),o.group.position.z+(o.d||14)/2+0.6),0x9a8d7a,rand(1.6,2.6),rand(0.2,0.7),rand(0.9,1.4),0.55);
 }
 }
 if(o.collapsing>0){
@@ -3671,10 +3910,12 @@ bombCd:0, mslCd:0, gunCd:0, homCd:0, homLeft:3,
 hitCd:0, elapsed:0, fuelT:0, fuelUsed:false, repairT:0, repairRate:0, repairCd:0,
 warnBeep:0, crashT:0, crashStage:0, crashWait:0, crashReason:'fuel',
 scramblePhase:'none', scrambleT:0,
-ehPhase:'none', ehIntroT:0, ehOrbit:0
+ehPhase:'none', ehIntroT:0, ehOrbit:0,
+bossPhase:'none', bossT:0, bossLaunchT:0
 };
 var EH_INTRO_DUR=3.8;
 var SCRAMBLE_AT=35, SCRAMBLE_DUR=3.8;
+var BOSS_LAUNCH_DUR=4.6;
 var shake=0;
 var best=null; // in-memory session best
 var heliState={pos:new THREE.Vector3(PAD.x,26,PAD.z),vel:new THREE.Vector3(),yaw:0, pitch:0, roll:0};
@@ -3813,12 +4054,28 @@ damageObject(o,Math.round(dmg*fall),pos);
 if(jetState.active&&!jetState.down&&pos.distanceTo(jet.position)<=radius+4){
 damageJet(Math.round(dmg*0.8));
 }
+if(bossState.active&&!bossState.down&&pos.distanceTo(boss.position)<=radius+6){
+damageBoss(Math.round(dmg*0.8));
+}
 if(ehState.active&&!ehState.down&&pos.distanceTo(eheli.position)<=radius+4){
 damageEnemyHeli(Math.round(dmg*0.8));
 }
-if(bossState.active&&!bossState.down&&pos.distanceTo(boss.position)<=radius+5){
-damageBoss(Math.round(dmg*0.8));
 }
+/* main school building: one step of its staged decay as the HP bar
+   drains — every face darkens and scorches together, dust and grit
+   shed off the classroom face, chunks drop once the structure is
+   badly hurt, smoke and open fire appear near the end, and the frame
+   takes a slight lean before it finally goes. Cheap by design: a few
+   pooled puffs/chunks per step, nothing per-frame except the smoke
+   trickle in updateEffects. */
+function schoolDamageStep(o,lvl){
+var f=[1,0.87,0.75,0.64,0.54,0.45][lvl]||0.45;
+if(o.schoolMats)for(var mi=0;mi<o.schoolMats.length;mi++){ o.schoolMats[mi].color.setRGB(f,f*0.94,f*0.87); }
+var gp=o.group.position;
+for(var di=0;di<3;di++){ spawnPuff(new THREE.Vector3(gp.x+rand(-o.w*0.44,o.w*0.44),rand(1.5,(o.height||13)*0.8),gp.z+(o.d||14)/2+0.7),0x9a8d7a,rand(2,3.4),rand(0.1,0.6),rand(1,1.6),0.6); }
+if(lvl>=3){ for(var ci=0;ci<2;ci++){ var chk=getChunk(); if(!chk)break; var cbs=rand(0.5,1.1); chk.visible=true; chk.scale.setScalar(cbs); chk.position.set(gp.x+rand(-o.w*0.4,o.w*0.4),(o.height||13)*rand(0.45,0.8),gp.z+(o.d||14)/2+1); chk.rotation.set(rand(0,3),rand(0,3),rand(0,3)); effects.push({kind:'chunk',mesh:chk,vel:new THREE.Vector3(rand(-1.5,1.5),rand(-0.5,0.5),rand(1.5,3.5)),av:new THREE.Vector3(rand(-6,6),rand(-6,6),rand(-6,6)),bs:cbs,t:0,dur:rand(1.1,1.6)}); } }
+if(lvl>=4){ spawnEmber(gp,Math.max(o.w,o.d)); spawnPuff(new THREE.Vector3(gp.x+rand(-14,14),(o.height||13)*0.9,gp.z),0x2e2b27,5,2.4,2.8,0.55); o.group.rotation.z=0.009; }
+if(lvl>=5){ spawnPuff(new THREE.Vector3(gp.x+rand(-18,18),(o.height||13)*0.7,gp.z+2),0xff7a22,3.4,1.8,0.5,0.8); o.group.rotation.z=0.02; o.group.rotation.x=0.011; }
 }
 function damageObject(o,dmg,fromPos){
 if(o.destroyed||dmg<=0)return;
@@ -3831,17 +4088,20 @@ var scAdd=Math.round(o.scorePts*frac*0.4);
 o.scoreGiven+=scAdd; G.score+=scAdd;
 // visual stage
 var ratio=o.hp/o.maxHp;
-var big=o.maxHp>=400;
-var stage=big?(ratio>0.8?0:(ratio>0.6?1:(ratio>0.4?2:(ratio>0.2?3:4)))):(ratio>0.66?0:(ratio>0.33?1:2));
-if(stage>o.stage){
+var stage=ratio>0.66?0:(ratio>0.33?1:2);
+if(o.bigSchool){
+// the main school building decays in six finer steps instead of the
+// generic two-stage darkening (see schoolDamageStep)
 o.stage=stage;
-var dk=big?[1,0.88,0.76,0.64,0.52][stage]:(stage===1?0.78:0.55);
-if(o.mat&&o.mat.color&&!o.isCar){ o.mat.color.setHex(o.baseTint); o.mat.color.multiplyScalar(dk);}
-if(o.isCar&&o.mat){ o.mat.color.multiplyScalar(0.7);}
-if(!o.isCar&&!o.isTank){
-var tl=big?[0,0.006,0.014,0.026,0.042][stage]:(stage===2?rand(0.02,0.05):(stage===1?rand(0.005,0.015):0));
-if(tl>0){ if(!o.tiltSign)o.tiltSign=(Math.random()<0.5?-1:1); o.group.rotation.z=tl*o.tiltSign; o.group.rotation.x=tl*0.6; }
+var lvl=ratio>0.8?0:(ratio>0.62?1:(ratio>0.45?2:(ratio>0.3?3:(ratio>0.16?4:5))));
+if(lvl>(o.dmgLevel||0)){ o.dmgLevel=lvl; schoolDamageStep(o,lvl); }
 }
+else if(stage>o.stage){
+o.stage=stage;
+if(o.mat&&o.mat.color&&!o.isCar){ o.mat.color.setHex(o.baseTint); o.mat.color.multiplyScalar(stage===1?0.78:0.55);}
+if(o.isCar&&o.mat){ o.mat.color.multiplyScalar(0.7);}
+if(stage===2&&!o.isCar&&!o.isTank){ o.group.rotation.z=rand(0.02,0.05)*(Math.random()<0.5?-1:1); o.group.rotation.x=rand(0.01,0.035);}
+if(stage===1&&!o.isCar&&!o.isTank){ o.group.rotation.z=rand(0.005,0.015);}
 }
 if(o.hp<=0) destroyObject(o,fromPos);
 }
@@ -3853,6 +4113,7 @@ spawnEmber(o.group.position,Math.max(o.w,o.d));
 // staged collapse setup: duration grows with height, and the frame leans
 // away from the blast that killed it as it goes down
 o.collapseDur=o.isTank?0.8:clamp(0.55+(o.height||8)*0.014,0.62,1.3);
+if(o.bigSchool)o.collapseDur=1.6; // the big school frame groans longer before it lets go
 o.baseX=o.group.position.x; o.baseZ=o.group.position.z; o.baseRotX=o.group.rotation.x; o.baseRotZ=o.group.rotation.z;
 o.dustKicked=false; o.chunkDropped=false;
 if(fromPos){ var lx=o.group.position.x-fromPos.x, lz=o.group.position.z-fromPos.z; var ll=Math.sqrt(lx*lx+lz*lz)||1; o.leanRZ=-(lx/ll)*0.06; o.leanRX=(lz/ll)*0.06; }
@@ -4163,6 +4424,7 @@ if(o.isCar){ o.group.rotation.y=o.axis==='z'?(o.dir>0?-Math.PI/2:Math.PI/2):(o.d
 if(o.group&&o.group.children){ for(var ch3=0;ch3<o.group.children.length;ch3++)o.group.children[ch3].visible=true; }
 if(o.isCar&&o.group.userData.lights)o.group.userData.lights.forEach(function(s){ s.visible=!!o.moving; });
 if(o.main){o.main.visible=true; if(o.mat&&o.mat.color)o.mat.color.setHex(o.baseTint);}
+if(o.schoolMats){ for(var smi=0;smi<o.schoolMats.length;smi++)o.schoolMats[smi].color.setHex(0xffffff); o.dmgLevel=0; o.smokeT=0; }
 if(o.roof)o.roof.visible=true;
 if(o.roof2)o.roof2.visible=true;
 if(o.extraParts)o.extraParts.forEach(function(p){p.visible=true;});
@@ -4182,17 +4444,19 @@ function startGame(){
 audio();
 resetWorld();
 resetJet();
-resetBoss();
 resetEnemyHeli();
+resetBoss();
 G.mode='play'; G.time=90; G.score=0; G.yen=0; G.destroyed=0;
 G.combo=0; G.comboTimer=0; G.maxCombo=0; G.heliHp=100; G.bombCd=0; G.mslCd=0; G.gunCd=0; G.homCd=0; G.homLeft=3; G.hitCd=0; G.elapsed=0; G.fuelT=0; G.fuelUsed=false; G.repairT=0; G.repairRate=0; G.repairCd=0;
 if(fuelGroup)fuelGroup.visible=true; if(fuelPillar)fuelPillar.visible=true; if(fuelMarker)fuelMarker.visible=true;
 G.warnBeep=0; G.crashT=0; G.crashStage=0; G.crashWait=0; G.crashReason='fuel';
 G.scramblePhase='none'; G.scrambleT=0;
 G.ehPhase='none'; G.ehIntroT=0; G.ehOrbit=0;
+G.bossPhase='none'; G.bossT=0; G.bossLaunchT=0;
 camYawOff=0; camPitchOff=0; camDrag.id=null;
 scrambleOverlay.classList.remove('on');
 ehIntroOverlay.classList.remove('on');
+bossLaunchOverlay.classList.remove('on');
 shake=0;
 heliState.pos.set(PAD.x,26,PAD.z); heliState.vel.set(0,0,0); heliState.yaw=0; heliState.pitch=0; heliState.roll=0;
 heli.visible=true; heliBodyMat.color.setHex(0xffffff);
@@ -4221,6 +4485,7 @@ if(el.refuelBox)el.refuelBox.classList.remove('show');
 if(el.repairBox)el.repairBox.classList.remove('show');
 scrambleOverlay.classList.remove('on');
 ehIntroOverlay.classList.remove('on'); if(G.ehPhase==='intro')G.ehPhase='none';
+bossLaunchOverlay.classList.remove('on'); if(G.bossPhase==='launch')G.bossPhase='none';
 showCenter(reason==='shotdown'?'撃墜された！':'燃料切れ！');
 stopRotorSound(true);
 sEngineFail();
@@ -4440,8 +4705,10 @@ if(G.mode!=='play'){ updateEffects(dt); return;}
 
 if(G.ehPhase==='intro'){ updateEHIntro(dt); return;}
 if(G.scramblePhase==='cutscene'){ updateScramble(dt); return;}
+if(G.bossPhase==='launch'){ updateBossLaunch(dt); return;}
 G.elapsed+=dt;
 if(G.scramblePhase==='none'&&G.elapsed>=SCRAMBLE_AT){ startScramble(); return;}
+if(G.bossPhase==='incoming'){ G.bossT-=dt; if(G.bossT<=0)startBossLaunch(); }
 G.time-=dt;
 if(G.time<=0){ G.time=0; el.timeNum.textContent='0'; el.fuelBar.style.width='0%'; startFuelCrash(); return;}
 el.timeNum.textContent=Math.ceil(G.time);
@@ -4667,6 +4934,12 @@ if(pr.kind==='missile'&&ehState.active&&!ehState.down){
 var toE=eheli.position.clone().sub(pr.mesh.position); var de=toE.length();
 if(de<70&&de>4){ var cur3=pr.vel.clone().normalize(); toE.normalize(); if(cur3.dot(toE)>0.55){ pr.vel.copy(cur3.lerp(toE,clamp(1.5*dt,0,0.25)).normalize().multiplyScalar(pr.vel.length())); pr.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),pr.vel.clone().normalize());}}
 }
+// weaker assist toward the boss — at twice the jet's speed it slips
+// most dumb-fire missiles; the homing missile is the real answer
+if(pr.kind==='missile'&&bossState.active&&!bossState.down){
+var toB=boss.position.clone().sub(pr.mesh.position); var db=toB.length();
+if(db<70&&db>5){ var cur4=pr.vel.clone().normalize(); toB.normalize(); if(cur4.dot(toB)>0.55){ pr.vel.copy(cur4.lerp(toB,clamp(1.1*dt,0,0.2)).normalize().multiplyScalar(pr.vel.length())); pr.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),pr.vel.clone().normalize());}}
+}
 }
 // homing missile: hard steering toward its locked target (or toward a
 // flare decoy once the target spoofs the seeker)
@@ -4674,8 +4947,8 @@ if(pr.kind==='homing'){
 var tp=null;
 if(!pr.decoy){
 if(pr.target==='jet'&&jetState.active&&!jetState.down)tp=jet.position;
-else if(pr.target==='boss'&&bossState.active&&!bossState.down)tp=boss.position;
 else if(pr.target==='eh'&&ehState.active&&!ehState.down)tp=eheli.position;
+else if(pr.target==='boss'&&bossState.active&&!bossState.down)tp=boss.position;
 else pr.target=null;
 } else tp=pr.decoy;
 if(tp){
@@ -4683,7 +4956,7 @@ var toT=tp.clone().sub(pr.mesh.position); var distT=toT.length();
 if(pr.decoy&&distT<4.5){ var dp2=pr.mesh.position.clone(); spawnExplosion(dp2,false); homingSplash(dp2); scene.remove(pr.mesh); projectiles.splice(pi,1); updateHUD(); continue; }
 if(!pr.decoy&&!pr.evadeChecked&&distT<30){
 pr.evadeChecked=true;
-if(Math.random()<0.28){
+if(Math.random()<(pr.target==='boss'?0.45:0.28)){
 var tn=toT.clone().normalize();
 var side=new THREE.Vector3(-tn.z,0,tn.x);
 pr.decoy=tp.clone().add(side.multiplyScalar(rand(16,28)*(Math.random()<0.5?-1:1))).add(new THREE.Vector3(0,rand(-3,5),0));
@@ -4705,14 +4978,14 @@ if(pr.kind==='gun')spawnPuff(p.clone(),0xffc46b,2.4,1,0.5,0.65); else spawnExplo
 if(pr.kind==='homing')homingSplash(p.clone());
 scene.remove(pr.mesh); projectiles.splice(pi,1); updateHUD(); continue;
 }
-if(bossState.active&&!bossState.down&&p.distanceTo(boss.position)<5.6){
-damageBoss(pr.kind==='homing'?50:(pr.kind==='missile'?38:(pr.kind==='gun'?4:20)));
+if(ehState.active&&!ehState.down&&p.distanceTo(eheli.position)<4.6){
+damageEnemyHeli(pr.kind==='homing'?50:(pr.kind==='missile'?38:(pr.kind==='gun'?4:20)));
 if(pr.kind==='gun')spawnPuff(p.clone(),0xffc46b,2.4,1,0.5,0.65); else spawnExplosion(p.clone(),false);
 if(pr.kind==='homing')homingSplash(p.clone());
 scene.remove(pr.mesh); projectiles.splice(pi,1); updateHUD(); continue;
 }
-if(ehState.active&&!ehState.down&&p.distanceTo(eheli.position)<4.6){
-damageEnemyHeli(pr.kind==='homing'?50:(pr.kind==='missile'?38:(pr.kind==='gun'?4:20)));
+if(bossState.active&&!bossState.down&&p.distanceTo(boss.position)<6.5){
+damageBoss(pr.kind==='homing'?50:(pr.kind==='missile'?38:(pr.kind==='gun'?4:20)));
 if(pr.kind==='gun')spawnPuff(p.clone(),0xffc46b,2.4,1,0.5,0.65); else spawnExplosion(p.clone(),false);
 if(pr.kind==='homing')homingSplash(p.clone());
 scene.remove(pr.mesh); projectiles.splice(pi,1); updateHUD(); continue;
@@ -4761,6 +5034,16 @@ updateJet(dt);
 updateBoss(dt);
 // damaged jet trails dark smoke; enemy missiles leave thin trails too
 if(jetState.active&&!jetState.down&&jetState.hp<jetState.maxHp*0.55){ jetState.smokeT-=dt; if(jetState.smokeT<=0){ jetState.smokeT=0.07; spawnPuff(jet.position.clone(),0x2e2c28,2.6,1.2,1.4,0.6);} }
+if(bossState.active&&!bossState.down&&bossState.hp<bossState.maxHp*0.55){ bossState.smokeT-=dt; if(bossState.smokeT<=0){ bossState.smokeT=0.07; spawnPuff(boss.position.clone(),0x2e2c28,3.0,1.3,1.5,0.6);} }
+if(bossStrobe){ var bph=performance.now()%1400; bossStrobe.visible=(bph<50||(bph>140&&bph<190)); }
+// boss detail lights: wingtip/tail nav lights breathe on a slow pulse
+// while it flies, and the nozzle interiors glow with the throttle
+if(boss&&(bossState.active||G.bossPhase==='launch')){
+bossNavT+=dt; var navPulse=0.72+0.28*Math.sin(bossNavT*2.6);
+for(var nl=0;nl<bossNavLights.length;nl++){ var nlo=bossNavLights[nl]; if(nlo.material)nlo.material.opacity=(nlo.isSprite?0.5:1)*navPulse; }
+var nGlowC=(bossState.speed>40||G.bossPhase==='launch')?0xffa03c:0xd6541e;
+for(var ng=0;ng<bossNozzleGlows.length;ng++)bossNozzleGlows[ng].material.color.setHex(nGlowC);
+}
 for(var es=0;es<enemyShots.length;es++){ if(enemyShots[es].kind==='missile'&&Math.random()<0.6)spawnPuff(enemyShots[es].mesh.position.clone(),0xd8d8d8,1.3,0.3,0.7,0.45); }
 updateEnemyShots(dt);
 if(G.mode!=='play'){ return; } // shot down mid-frame: crash sequence takes over next frame
