@@ -6,7 +6,7 @@
 //   未設定なら今まで通り data.json に保存する（フォールバック）。
 // API（v1と互換）:
 //   GET  /api/ranking?limit=100  -> { entries: [...], total: 件数 }
-//   POST /api/ranking {nickname, score, yen, stage} -> { id, rank, total }
+//   POST /api/ranking {nickname, score, yen, stage, grade?, rate?} -> { id, rank, total }
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -53,7 +53,7 @@ async function sbCount(query) {
 }
 async function sbGetRanking(limit) {
   const q =
-    "select=id,nickname,score,yen,stage,created_at&order=score.desc,id.asc&limit=" + limit;
+    "select=id,nickname,score,yen,stage,grade,rate,created_at&order=score.desc,id.asc&limit=" + limit;
   const res = await fetch(SB_URL + "/rest/v1/scores?" + q, { headers: sbHeaders() });
   if (!res.ok) { const t = await res.text(); console.error("supabase get failed:", res.status, t.slice(0,300)); throw new Error("supabase get failed: " + res.status); }
   const entries = await res.json();
@@ -63,12 +63,23 @@ async function sbGetRanking(limit) {
   } catch (e) {}
   return { entries, total };
 }
-async function sbSubmit(nickname, score, yen, stage) {
-  const res = await fetch(SB_URL + "/rest/v1/scores", {
+async function sbSubmit(nickname, score, yen, stage, grade, rate) {
+  const payload = { nickname, score, yen, stage };
+  if (grade) payload.grade = grade;
+  if (rate != null) payload.rate = rate;
+  let res = await fetch(SB_URL + "/rest/v1/scores", {
     method: "POST",
     headers: sbHeaders({ Prefer: "return=representation" }),
-    body: JSON.stringify({ nickname, score, yen, stage }),
+    body: JSON.stringify(payload),
   });
+  if (!res.ok && (grade || rate != null)) {
+    // grade/rate カラムがまだ無い場合は、なしで登録し直す（移行中の保険）
+    res = await fetch(SB_URL + "/rest/v1/scores", {
+      method: "POST",
+      headers: sbHeaders({ Prefer: "return=representation" }),
+      body: JSON.stringify({ nickname, score, yen, stage }),
+    });
+  }
   if (!res.ok) { const t = await res.text(); console.error("supabase post failed:", res.status, t.slice(0,300)); throw new Error("supabase post failed: " + res.status); }
   const rows = await res.json();
   const entry = rows[0];
@@ -152,6 +163,9 @@ const server = http.createServer(async (req, res) => {
       const score = Math.floor(Number(data.score));
       const yen = Math.floor(Number(data.yen));
       const stage = String(data.stage || "").trim().slice(0, 20);
+      const grade = /^[SABCD]$/.test(String(data.grade || "")) ? String(data.grade) : null;
+      const rateNum = Number(data.rate);
+      const rate = isFinite(rateNum) ? Math.min(100, Math.max(0, rateNum)) : null;
       if (
         !nickname || !stage || !isFinite(score) || !isFinite(yen) ||
         score < 0 || score > 100000000 || yen < 0 || yen > 100000000000
@@ -159,11 +173,11 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { error: "invalid score" });
       }
       try {
-        if (USE_SB) return sendJson(res, 200, await sbSubmit(nickname, score, yen, stage));
+        if (USE_SB) return sendJson(res, 200, await sbSubmit(nickname, score, yen, stage, grade, rate));
         const rows = fileLoad();
         const entry = {
           id: rows.reduce((m, r) => Math.max(m, r.id), 0) + 1,
-          nickname, score, yen, stage,
+          nickname, score, yen, stage, grade, rate,
           created_at: new Date().toISOString(),
         };
         rows.push(entry);
