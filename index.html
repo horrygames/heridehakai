@@ -182,6 +182,7 @@ canvas{display:block;touch-action:none;}
 .stageCard:disabled{opacity:.5;cursor:wait;}
 #bootMsg{margin-top:.55rem;text-align:center;font-size:.78rem;color:var(--dim);min-height:1.1em;line-height:1.5;}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(4,6,10,.26) 100%);z-index:1;}
+html,body,body *:not(canvas){ touch-action:manipulation; }
 </style>
 </head>
 <body>
@@ -360,5 +361,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script src="config.js"></script>
 <script src="ranking.js"></script>
+<script>
+/* double-tap zoom guard: rapid second tap and pinch-start never zoom the page.
+   Weapon buttons fire on pointerdown, so blocking the second touchend's
+   default (which is what triggers the zoom and the synthetic click) does
+   not slow down shooting. */
+(function(){
+var lastEnd=0;
+document.addEventListener('touchend',function(e){ var now=Date.now(); if(now-lastEnd<=350){ e.preventDefault(); } lastEnd=now; },{passive:false});
+document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
+document.addEventListener('dblclick',function(e){ e.preventDefault(); },{passive:false});
+})();
+</script>
 </body>
 </html>
